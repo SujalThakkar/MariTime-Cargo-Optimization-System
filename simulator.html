@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cargo Simulator — Maritime Cargo Optimization System</title>
+  <meta name="description" content="Simulate maritime cargo loading using 0/1 Knapsack DP and Greedy algorithms. Compare profits, weights, and efficiency side by side.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="index.html" class="nav-brand">
+      <div class="brand-icon">⚓</div>
+      <span>Maritime<span style="color:var(--ocean)">OS</span></span>
+    </a>
+    <ul class="nav-links">
+      <li><a href="index.html"      class="nav-link">Home</a></li>
+      <li><a href="simulator.html"  class="nav-link">Simulator</a></li>
+      <li><a href="routes.html"     class="nav-link">Route Planner</a></li>
+      <li><a href="algorithms.html" class="nav-link">Algorithms</a></li>
+    </ul>
+    <div class="nav-actions">
+      <button class="theme-btn theme-toggle" title="Toggle theme"><span class="theme-icon">🌙</span></button>
+    </div>
+    <button class="hamburger" id="hamburger" aria-label="Toggle menu" aria-expanded="false">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+</nav>
+<div class="mobile-menu" id="mobile-menu">
+  <a href="index.html"      class="mobile-nav-link">🏠 Home</a>
+  <a href="simulator.html"  class="mobile-nav-link">⚙️ Simulator</a>
+  <a href="routes.html"     class="mobile-nav-link">🗺️ Route Planner</a>
+  <a href="algorithms.html" class="mobile-nav-link">🔬 Algorithms</a>
+</div>
+
+<!-- PAGE HEADER -->
+<div class="page-header">
+  <div class="container page-header-content">
+    <span class="section-label" style="color:var(--ocean-light)">Interactive Tool</span>
+    <h1 class="page-header-title">⚙️ Cargo Simulator</h1>
+    <p class="page-header-desc">Add cargo items, set ship capacity, then run the 0/1 Knapsack and Greedy algorithms to find the optimal load.</p>
+    <div class="page-header-badges">
+      <span class="page-header-badge">0/1 Knapsack DP</span>
+      <span class="page-header-badge">Greedy Comparison</span>
+      <span class="page-header-badge">Real-time Chart</span>
+      <span class="page-header-badge">Export Results</span>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<main style="padding:40px 0 80px">
+  <div class="container">
+    <div class="sim-layout">
+
+      <!-- ====== LEFT PANEL ====== -->
+      <div style="display:flex;flex-direction:column;gap:20px">
+
+        <!-- Add Cargo Form -->
+        <div class="card" style="padding:24px">
+          <h2 style="font-size:1rem;font-weight:700;margin-bottom:18px;display:flex;align-items:center;gap:8px">
+            <span style="font-size:18px">📦</span> Add Cargo Item
+          </h2>
+          <form id="cargo-form" autocomplete="off">
+            <div style="display:flex;flex-direction:column;gap:12px">
+              <div class="form-group">
+                <label class="form-label" for="item-name">Item Name</label>
+                <input class="form-input" id="item-name" type="text" placeholder="e.g. Electronics" required>
+              </div>
+              <div class="form-grid">
+                <div class="form-group">
+                  <label class="form-label" for="item-weight">Weight (kg)</label>
+                  <input class="form-input" id="item-weight" type="number" min="1" max="1000" placeholder="120" required>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="item-profit">Profit ($)</label>
+                  <input class="form-input" id="item-profit" type="number" min="1" placeholder="800" required>
+                </div>
+              </div>
+              <div class="form-grid">
+                <div class="form-group">
+                  <label class="form-label" for="item-port">Destination Port</label>
+                  <select class="form-select" id="item-port">
+                    <option value="Mumbai">Mumbai</option>
+                    <option value="Dubai">Dubai</option>
+                    <option value="Singapore" selected>Singapore</option>
+                    <option value="Rotterdam">Rotterdam</option>
+                    <option value="New York">New York</option>
+                    <option value="Shanghai">Shanghai</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="item-priority">Priority</label>
+                  <select class="form-select" id="item-priority">
+                    <option value="High">🔴 High</option>
+                    <option value="Medium" selected>🟡 Medium</option>
+                    <option value="Low">🟢 Low</option>
+                  </select>
+                </div>
+              </div>
+              <button type="submit" class="btn btn-primary w-full">
+                <span>➕</span> Add Cargo Item
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Ship Capacity -->
+        <div class="card" style="padding:24px">
+          <h2 style="font-size:1rem;font-weight:700;margin-bottom:18px;display:flex;align-items:center;gap:8px">
+            <span>🚢</span> Ship Capacity
+          </h2>
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+            <span style="font-size:0.875rem;color:var(--text-secondary)">Max Load Capacity</span>
+            <span style="font-size:1.25rem;font-weight:800;color:var(--ocean)" id="capacity-display">600 kg</span>
+          </div>
+          <input type="range" class="slider" id="capacity-slider" min="100" max="1000" value="600" step="50">
+          <div style="display:flex;justify-content:space-between;margin-top:8px;font-size:0.72rem;color:var(--text-muted)">
+            <span>100 kg</span><span>1000 kg</span>
+          </div>
+          <!-- Capacity usage bar -->
+          <div style="margin-top:16px">
+            <div style="display:flex;justify-content:space-between;font-size:0.78rem;color:var(--text-muted);margin-bottom:6px">
+              <span>Current cargo total weight</span>
+              <span id="total-weight-display">— kg</span>
+            </div>
+            <div style="height:8px;background:var(--border);border-radius:4px;overflow:hidden">
+              <div id="capacity-bar" style="height:100%;width:0%;background:linear-gradient(90deg,var(--ocean),var(--ocean-light));border-radius:4px;transition:width .4s ease"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Run Optimization -->
+        <button class="btn btn-primary btn-lg w-full" id="run-btn" onclick="runOptimization()">
+          <span>🚀</span> Run Optimization
+        </button>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <button class="btn btn-secondary btn-sm" onclick="loadDefaults()">📋 Load Sample Data</button>
+          <button class="btn btn-secondary btn-sm" onclick="clearAll()">🗑 Clear All</button>
+        </div>
+      </div>
+
+      <!-- ====== RIGHT PANEL ====== -->
+      <div style="display:flex;flex-direction:column;gap:20px">
+
+        <!-- Cargo Table -->
+        <div class="card" style="padding:0;overflow:hidden">
+          <div style="padding:20px 24px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
+            <h2 style="font-size:1rem;font-weight:700;display:flex;align-items:center;gap:8px">
+              <span>📋</span> Cargo Manifest
+              <span class="badge badge-ocean" id="cargo-count-badge">0 items</span>
+            </h2>
+            <div style="display:flex;gap:8px;align-items:center">
+              <span style="font-size:0.78rem;color:var(--text-muted)">Sort by:</span>
+              <select class="form-select" id="sort-criteria" style="width:auto;font-size:0.78rem;padding:5px 10px" onchange="sortAndRender()">
+                <option value="ratio">Profit/kg Ratio</option>
+                <option value="profit">Profit</option>
+                <option value="weight">Weight</option>
+                <option value="priority">Priority</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-container" style="border:none;border-radius:0">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Weight</th>
+                  <th>Profit</th>
+                  <th>$/kg</th>
+                  <th>Priority</th>
+                  <th>Port</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="cargo-tbody">
+                <tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:36px 0;font-size:0.875rem">
+                  Click <strong>"Load Sample Data"</strong> or add cargo items above
+                </td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Results Section (hidden until run) -->
+        <div id="results-section" style="display:none;flex-direction:column;gap:20px">
+
+          <!-- Stat Cards -->
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px">
+            <div class="stat-card" style="border-top:3px solid var(--ocean)">
+              <div class="stat-value text-gradient" id="res-dp-profit">$0</div>
+              <div class="stat-label">DP Max Profit</div>
+              <div class="stat-sub" id="res-dp-weight">0 kg loaded</div>
+            </div>
+            <div class="stat-card" style="border-top:3px solid var(--amber)">
+              <div class="stat-value text-gradient-amber" id="res-greedy-profit">$0</div>
+              <div class="stat-label">Greedy Profit</div>
+              <div class="stat-sub" id="res-greedy-weight">0 kg loaded</div>
+            </div>
+            <div class="stat-card" style="border-top:3px solid var(--green)">
+              <div class="stat-value" id="res-improvement" style="color:var(--green)">+0%</div>
+              <div class="stat-label">DP Advantage</div>
+              <div class="stat-sub">vs Greedy</div>
+            </div>
+          </div>
+
+          <!-- Tabs: DP | Greedy -->
+          <div class="card" style="padding:0;overflow:hidden;position:relative">
+            <div id="results-loading" class="loading-overlay">
+              <div class="spinner"></div>
+              <div class="loading-text">Computing optimal selection...</div>
+            </div>
+            <div style="border-bottom:1px solid var(--border);display:flex;">
+              <button id="tab-dp" class="sim-tab active" onclick="switchTab('dp')"
+                style="flex:1;padding:14px 20px;font-size:0.875rem;font-weight:600;border:none;background:none;cursor:pointer;color:var(--ocean);border-bottom:2px solid var(--ocean);transition:all .2s">
+                🎒 Knapsack DP Result
+              </button>
+              <button id="tab-greedy" class="sim-tab" onclick="switchTab('greedy')"
+                style="flex:1;padding:14px 20px;font-size:0.875rem;font-weight:600;border:none;background:none;cursor:pointer;color:var(--text-muted);border-bottom:2px solid transparent;transition:all .2s">
+                ⚡ Greedy Result
+              </button>
+            </div>
+
+            <!-- DP Panel -->
+            <div id="panel-dp" style="padding:0">
+              <div style="padding:14px 20px;background:rgba(14,165,233,0.05);border-bottom:1px solid var(--border);font-size:0.8125rem;color:var(--text-secondary)">
+                ✅ <strong>Guaranteed optimal</strong> cargo selection using dynamic programming. Items shown in selection order.
+              </div>
+              <div class="table-container" style="border:none;border-radius:0">
+                <table class="table">
+                  <thead><tr><th>Name</th><th>Weight</th><th>Profit</th><th>$/kg</th><th>Priority</th><th>Port</th></tr></thead>
+                  <tbody id="dp-tbody"></tbody>
+                </table>
+              </div>
+              <div style="padding:14px 20px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+                <div style="font-size:0.8125rem;color:var(--text-secondary)">
+                  Capacity utilization: <span id="dp-efficiency" style="font-weight:700;color:var(--ocean)">0%</span>
+                </div>
+                <div style="font-size:0.875rem;font-weight:700">
+                  Total: <span id="dp-total-text" style="color:var(--ocean)">$0 | 0 kg</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Greedy Panel -->
+            <div id="panel-greedy" style="padding:0;display:none">
+              <div style="padding:14px 20px;background:rgba(245,158,11,0.05);border-bottom:1px solid var(--border);font-size:0.8125rem;color:var(--text-secondary)">
+                ⚡ <strong>Fast heuristic</strong> selection by profit/weight ratio. May not be globally optimal.
+              </div>
+              <div class="table-container" style="border:none;border-radius:0">
+                <table class="table">
+                  <thead><tr><th>Name</th><th>Weight</th><th>Profit</th><th>$/kg</th><th>Priority</th><th>Status</th></tr></thead>
+                  <tbody id="greedy-tbody"></tbody>
+                </table>
+              </div>
+              <div style="padding:14px 20px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+                <div style="font-size:0.8125rem;color:var(--text-secondary)">
+                  Capacity utilization: <span id="greedy-efficiency" style="font-weight:700;color:var(--amber)">0%</span>
+                </div>
+                <div style="font-size:0.875rem;font-weight:700">
+                  Total: <span id="greedy-total-text" style="color:var(--amber)">$0 | 0 kg</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Chart -->
+          <div class="card" style="padding:24px">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:10px">
+              <h3 style="font-size:1rem;font-weight:700;display:flex;align-items:center;gap:8px">
+                <span>📊</span> Algorithm Comparison
+              </h3>
+              <div style="display:flex;gap:8px">
+                <span style="display:flex;align-items:center;gap:5px;font-size:0.78rem;color:var(--text-muted)">
+                  <span style="width:12px;height:12px;border-radius:3px;background:rgba(14,165,233,0.8);display:inline-block"></span>Knapsack DP
+                </span>
+                <span style="display:flex;align-items:center;gap:5px;font-size:0.78rem;color:var(--text-muted)">
+                  <span style="width:12px;height:12px;border-radius:3px;background:rgba(245,158,11,0.8);display:inline-block"></span>Greedy
+                </span>
+              </div>
+            </div>
+            <canvas id="comparison-chart" height="200"></canvas>
+          </div>
+
+          <!-- Export -->
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+            <button class="btn btn-secondary" onclick="doExportCSV()">
+              <span>📄</span> Export as CSV
+            </button>
+            <button class="btn btn-secondary" onclick="exportPDF()">
+              <span>🖨️</span> Print / Save PDF
+            </button>
+          </div>
+
+        </div><!-- /results-section -->
+      </div><!-- /right panel -->
+    </div><!-- /sim-layout -->
+  </div>
+</main>
+
+<!-- FOOTER -->
+<footer class="footer">
+  <div class="container">
+    <div class="footer-bottom" style="border-top:none;padding-top:0">
+      <span>© 2026 Maritime Cargo Optimization System</span>
+      <div style="display:flex;gap:16px">
+        <a href="index.html" style="color:rgba(255,255,255,0.45);font-size:0.8125rem;transition:color .2s" onmouseover="this.style.color='#38bdf8'" onmouseout="this.style.color='rgba(255,255,255,0.45)'">Home</a>
+        <a href="routes.html" style="color:rgba(255,255,255,0.45);font-size:0.8125rem;transition:color .2s" onmouseover="this.style.color='#38bdf8'" onmouseout="this.style.color='rgba(255,255,255,0.45)'">Route Planner</a>
+        <a href="algorithms.html" style="color:rgba(255,255,255,0.45);font-size:0.8125rem;transition:color .2s" onmouseover="this.style.color='#38bdf8'" onmouseout="this.style.color='rgba(255,255,255,0.45)'">Algorithms</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<div id="toast-container" class="toast-container"></div>
+
+<script src="js/shared.js"></script>
+<script src="js/algorithms.js"></script>
+<script>
+// ==================== STATE ====================
+let cargoList = [];
+let nextId = 100;
+let comparisonChart = null;
+let dpResult = null, greedyResult = null;
+
+// ==================== CAPACITY SLIDER ====================
+const slider = document.getElementById('capacity-slider');
+const capDisplay = document.getElementById('capacity-display');
+slider.addEventListener('input', () => {
+  const v = slider.value;
+  capDisplay.textContent = `${v} kg`;
+  const pct = ((v - 100) / 900) * 100;
+  slider.style.setProperty('--progress', pct + '%');
+  updateCapacityBar();
+});
+// Init slider gradient
+slider.style.setProperty('--progress', '55.6%');
+
+function updateCapacityBar() {
+  const cap = parseInt(slider.value);
+  const total = cargoList.reduce((s, i) => s + i.weight, 0);
+  document.getElementById('total-weight-display').textContent = total + ' kg';
+  const pct = Math.min((total / cap) * 100, 100);
+  const bar = document.getElementById('capacity-bar');
+  bar.style.width = pct + '%';
+  bar.style.background = pct > 90 ? 'linear-gradient(90deg,#ef4444,#f87171)' :
+    pct > 70 ? 'linear-gradient(90deg,var(--amber),var(--amber-light))' :
+    'linear-gradient(90deg,var(--ocean),var(--ocean-light))';
+}
+
+// ==================== CARGO FORM ====================
+document.getElementById('cargo-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const name = document.getElementById('item-name').value.trim();
+  const weight = parseInt(document.getElementById('item-weight').value);
+  const profit = parseInt(document.getElementById('item-profit').value);
+  const port = document.getElementById('item-port').value;
+  const priority = document.getElementById('item-priority').value;
+
+  if (!name || weight <= 0 || profit <= 0) {
+    showToast('Please fill all fields with valid values.', 'warning'); return;
+  }
+  if (weight > 1000) { showToast('Weight exceeds maximum (1000 kg).', 'error'); return; }
+
+  const item = { id: nextId++, name, weight, profit, priority, port };
+  cargoList.push(item);
+  renderCargoTable();
+  updateCapacityBar();
+  document.getElementById('cargo-form').reset();
+  document.getElementById('item-port').value = 'Singapore';
+  document.getElementById('item-priority').value = 'Medium';
+  showToast(`✅ "${name}" added to manifest!`, 'success');
+});
+
+function removeItem(index) {
+  const item = cargoList[index];
+  cargoList.splice(index, 1);
+  renderCargoTable();
+  updateCapacityBar();
+  showToast(`🗑 "${item.name}" removed.`, 'info');
+}
+
+// ==================== RENDER TABLE ====================
+function renderCargoTable() {
+  const sorted = sortCargo(cargoList, document.getElementById('sort-criteria').value);
+  const tbody = document.getElementById('cargo-tbody');
+  document.getElementById('cargo-count-badge').textContent = `${cargoList.length} item${cargoList.length !== 1 ? 's' : ''}`;
+
+  if (sorted.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:36px 0;font-size:0.875rem">
+      Click <strong>"Load Sample Data"</strong> or add cargo items above
+    </td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = sorted.map((item, i) => {
+    const realIdx = cargoList.findIndex(c => c.id === item.id);
+    const ratio = (item.profit / item.weight).toFixed(2);
+    const pCls = { High: 'priority-high', Medium: 'priority-medium', Low: 'priority-low' }[item.priority];
+    return `<tr>
+      <td style="font-weight:600;color:var(--text-primary)">${item.name}</td>
+      <td>${item.weight} kg</td>
+      <td style="color:var(--green);font-weight:600">$${item.profit.toLocaleString()}</td>
+      <td><span style="font-weight:700;color:var(--ocean)">${ratio}</span></td>
+      <td><span class="badge ${pCls}">${item.priority}</span></td>
+      <td><span class="port-tag">${item.port}</span></td>
+      <td><button class="btn btn-sm btn-danger" onclick="removeItem(${realIdx})" style="padding:5px 10px">🗑</button></td>
+    </tr>`;
+  }).join('');
+}
+
+function sortAndRender() { renderCargoTable(); }
+
+// ==================== LOAD DEFAULTS ====================
+function loadDefaults() {
+  cargoList = CARGO_ITEMS.map(i => ({ ...i, id: nextId++ }));
+  renderCargoTable();
+  updateCapacityBar();
+  showToast('📋 8 sample cargo items loaded!', 'success');
+}
+
+function clearAll() {
+  if (cargoList.length === 0) { showToast('Nothing to clear.', 'info'); return; }
+  cargoList = [];
+  renderCargoTable();
+  updateCapacityBar();
+  document.getElementById('results-section').style.display = 'none';
+  if (comparisonChart) { comparisonChart.destroy(); comparisonChart = null; }
+  showToast('🗑 All cargo cleared.', 'info');
+}
+
+// ==================== RUN OPTIMIZATION ====================
+function runOptimization() {
+  if (cargoList.length === 0) { showToast('Add cargo items first!', 'warning'); return; }
+  const capacity = parseInt(slider.value);
+
+  // Show loading
+  const loading = document.getElementById('results-loading');
+  document.getElementById('results-section').style.display = 'flex';
+  loading.classList.add('active');
+  document.getElementById('run-btn').disabled = true;
+
+  setTimeout(() => {
+    dpResult = knapsack(cargoList, capacity);
+    greedyResult = greedy(cargoList, capacity);
+
+    renderResults(dpResult, greedyResult, capacity);
+    loading.classList.remove('active');
+    document.getElementById('run-btn').disabled = false;
+    showToast('🚀 Optimization complete!', 'success');
+  }, 1500);
+}
+
+// ==================== RENDER RESULTS ====================
+function renderResults(dp, gr, capacity) {
+  // Stat cards
+  document.getElementById('res-dp-profit').textContent = fmt$(dp.maxProfit);
+  document.getElementById('res-dp-weight').textContent = `${dp.totalWeight} kg / ${capacity} kg`;
+  document.getElementById('res-greedy-profit').textContent = fmt$(gr.totalProfit);
+  document.getElementById('res-greedy-weight').textContent = `${gr.totalWeight} kg / ${capacity} kg`;
+  const improvement = gr.totalProfit > 0 ? ((dp.maxProfit - gr.totalProfit) / gr.totalProfit * 100).toFixed(1) : 0;
+  document.getElementById('res-improvement').textContent = improvement >= 0 ? `+${improvement}%` : `${improvement}%`;
+
+  // DP tbody
+  const dpTbody = document.getElementById('dp-tbody');
+  if (dp.selected.length === 0) {
+    dpTbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text-muted)">No items selected — capacity too small</td></tr>`;
+  } else {
+    dpTbody.innerHTML = dp.selected.map(item => {
+      const ratio = (item.profit / item.weight).toFixed(2);
+      const pCls = { High: 'priority-high', Medium: 'priority-medium', Low: 'priority-low' }[item.priority];
+      return `<tr class="selected-row">
+        <td style="font-weight:600;color:var(--text-primary)">✅ ${item.name}</td>
+        <td>${item.weight} kg</td>
+        <td style="color:var(--green);font-weight:700">$${item.profit.toLocaleString()}</td>
+        <td><span style="font-weight:700;color:var(--ocean)">${ratio}</span></td>
+        <td><span class="badge ${pCls}">${item.priority}</span></td>
+        <td><span class="port-tag">${item.port}</span></td>
+      </tr>`;
+    }).join('');
+  }
+  document.getElementById('dp-efficiency').textContent = dp.efficiency + '%';
+  document.getElementById('dp-total-text').textContent = `$${dp.maxProfit.toLocaleString()} | ${dp.totalWeight} kg`;
+
+  // Greedy tbody
+  const grTbody = document.getElementById('greedy-tbody');
+  if (gr.steps.length === 0) {
+    grTbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text-muted)">No steps recorded</td></tr>`;
+  } else {
+    grTbody.innerHTML = gr.steps.map(({ item, action }) => {
+      const ratio = (item.profit / item.weight).toFixed(2);
+      const pCls = { High: 'priority-high', Medium: 'priority-medium', Low: 'priority-low' }[item.priority];
+      const isSelected = action === 'selected';
+      return `<tr class="${isSelected ? 'selected-row' : ''}">
+        <td style="font-weight:600;color:var(--text-primary)">${isSelected ? '✅' : '❌'} ${item.name}</td>
+        <td>${item.weight} kg</td>
+        <td style="color:${isSelected ? 'var(--green)' : 'var(--text-muted)'};font-weight:${isSelected ? 700 : 400}">$${item.profit.toLocaleString()}</td>
+        <td><span style="font-weight:700;color:var(--ocean)">${ratio}</span></td>
+        <td><span class="badge ${pCls}">${item.priority}</span></td>
+        <td><span style="font-size:0.75rem;font-weight:600;padding:3px 9px;border-radius:6px;
+          background:${isSelected ? 'rgba(16,185,129,0.1)' : 'rgba(239,68,68,0.08)'};
+          color:${isSelected ? '#059669' : '#dc2626'}">${isSelected ? 'Selected' : 'Skipped'}</span></td>
+      </tr>`;
+    }).join('');
+  }
+  document.getElementById('greedy-efficiency').textContent = gr.efficiency + '%';
+  document.getElementById('greedy-total-text').textContent = `$${gr.totalProfit.toLocaleString()} | ${gr.totalWeight} kg`;
+
+  renderChart(dp, gr);
+}
+
+// ==================== CHART ====================
+function renderChart(dp, gr) {
+  const ctx = document.getElementById('comparison-chart').getContext('2d');
+  if (comparisonChart) comparisonChart.destroy();
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  const textColor = isDark ? '#94a3b8' : '#64748b';
+  const gridColor = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)';
+
+  comparisonChart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: ['Total Profit ($)', 'Total Weight (kg)', 'Items Selected'],
+      datasets: [
+        {
+          label: '0/1 Knapsack DP',
+          data: [dp.maxProfit, dp.totalWeight, dp.selected.length],
+          backgroundColor: 'rgba(14,165,233,0.8)',
+          borderColor: '#0ea5e9',
+          borderWidth: 2, borderRadius: 8, borderSkipped: false
+        },
+        {
+          label: 'Greedy Algorithm',
+          data: [gr.totalProfit, gr.totalWeight, gr.selected.length],
+          backgroundColor: 'rgba(245,158,11,0.8)',
+          borderColor: '#f59e0b',
+          borderWidth: 2, borderRadius: 8, borderSkipped: false
+        }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: true,
+      plugins: {
+        legend: { position: 'top', labels: { color: textColor, font: { family: 'Inter', weight: '600', size: 12 }, boxRadius: 4 } },
+        tooltip: {
+          backgroundColor: isDark ? '#0f1e35' : '#fff',
+          titleColor: isDark ? '#f1f5f9' : '#0f172a',
+          bodyColor: isDark ? '#94a3b8' : '#475569',
+          borderColor: isDark ? '#1a3050' : '#e2e8f0',
+          borderWidth: 1, padding: 12, cornerRadius: 8
+        }
+      },
+      scales: {
+        x: { ticks: { color: textColor, font: { family: 'Inter', size: 11 } }, grid: { color: gridColor } },
+        y: { beginAtZero: true, ticks: { color: textColor, font: { family: 'Inter', size: 11 } }, grid: { color: gridColor } }
+      }
+    }
+  });
+}
+
+// ==================== TABS ====================
+function switchTab(tab) {
+  document.getElementById('panel-dp').style.display = tab === 'dp' ? 'block' : 'none';
+  document.getElementById('panel-greedy').style.display = tab === 'greedy' ? 'block' : 'none';
+  document.getElementById('tab-dp').style.color = tab === 'dp' ? 'var(--ocean)' : 'var(--text-muted)';
+  document.getElementById('tab-dp').style.borderBottomColor = tab === 'dp' ? 'var(--ocean)' : 'transparent';
+  document.getElementById('tab-greedy').style.color = tab === 'greedy' ? 'var(--amber)' : 'var(--text-muted)';
+  document.getElementById('tab-greedy').style.borderBottomColor = tab === 'greedy' ? 'var(--amber)' : 'transparent';
+}
+
+// ==================== EXPORT ====================
+function doExportCSV() {
+  if (!dpResult) { showToast('Run optimization first!', 'warning'); return; }
+  const headers = ['Name','Weight (kg)','Profit ($)','$/kg Ratio','Priority','Port','DP Selected','Greedy Selected'];
+  const dpNames = new Set(dpResult.selected.map(i => i.name));
+  const grNames = new Set(greedyResult.selected.map(i => i.name));
+  const rows = cargoList.map(item => [
+    `"${item.name}"`, item.weight, item.profit,
+    (item.profit / item.weight).toFixed(2),
+    item.priority, item.port,
+    dpNames.has(item.name) ? 'YES' : 'NO',
+    grNames.has(item.name) ? 'YES' : 'NO'
+  ]);
+  exportCSV(headers, rows, 'maritime_cargo_optimization');
+  showToast('📄 CSV exported successfully!', 'success');
+}
+
+// Redraw chart on theme change
+document.querySelectorAll('.theme-toggle').forEach(btn => {
+  btn.addEventListener('click', () => {
+    setTimeout(() => { if (dpResult && greedyResult) renderChart(dpResult, greedyResult); }, 100);
+  });
+});
+
+// Auto-load defaults on page load
+document.addEventListener('DOMContentLoaded', () => {
+  loadDefaults();
+});
+</script>
+</body>
+</html>

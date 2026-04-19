@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Route Planner — Maritime Cargo Optimization System</title>
+  <meta name="description" content="Find optimal shipping routes between global ports using Dijkstra's shortest path algorithm. Interactive port network visualization.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <!-- Leaflet Map -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    #route-graph { height: 560px; border-radius: 28px; border: 2px solid rgba(0,210,255,0.3); background: #001529; z-index: 10; box-shadow: 0 40px 80px rgba(0,0,0,0.15); overflow: hidden; }
+    .route-panel { display: grid; grid-template-columns: 1fr 420px; gap: 40px; align-items: start; }
+    @media(max-width:1100px) { .route-panel { grid-template-columns: 1fr; } }
+    
+    .glass-card {
+      background: rgba(255, 255, 255, 0.7);
+      backdrop-filter: blur(25px) saturate(200%);
+      -webkit-backdrop-filter: blur(25px) saturate(200%);
+      border: 1px solid rgba(255, 255, 255, 0.6);
+      border-radius: 28px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.04), 0 0 20px rgba(0, 118, 255, 0.05);
+    }
+    
+    [data-theme="dark"] .glass-card {
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3), 0 0 30px rgba(127, 0, 255, 0.1);
+    }
+
+    .path-arrow { color: #0076ff; font-weight: 800; }
+    
+    /* Vibrant Map Markers */
+    .port-marker {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .port-icon-inner {
+      width: 50px;
+      height: 50px;
+      background: #fff;
+      border: 3px solid var(--port-color, #00d2ff);
+      border-radius: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+      transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    .port-marker:hover .port-icon-inner {
+      transform: scale(1.2) rotate(8deg) translateY(-10px);
+      background: var(--port-color, #00d2ff);
+      color: #fff;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+    }
+    .port-label {
+      font-size: 10px;
+      font-weight: 900;
+      color: #fff;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      margin-top: 10px;
+      background: var(--port-color, #3a7bd5);
+      padding: 6px 14px;
+      border-radius: 14px;
+      box-shadow: 0 8px 15px rgba(0,0,0,0.2);
+      border: 1px solid rgba(255,255,255,0.3);
+    }
+    
+    [data-theme="dark"] .port-label {
+      background: rgba(30, 41, 59, 0.9);
+      color: #f1f5f9;
+      border-color: rgba(255,255,255,0.05);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #7928ca 0%, #ff0080 100%);
+      border: none;
+      color: #fff;
+      transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+      box-shadow: 0 10px 30px rgba(255, 0, 128, 0.3);
+    }
+    .btn-primary:hover {
+      transform: translateY(-4px) scale(1.02);
+      box-shadow: 0 20px 50px rgba(255, 0, 128, 0.5);
+    }
+
+    /* Vibrant multi-color stats */
+    .text-vibrant-purple { background: linear-gradient(135deg, #7928ca, #ff0080); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .text-vibrant-cyan { background: linear-gradient(135deg, #00d2ff, #3a7bd5); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .text-vibrant-green { background: linear-gradient(135deg, #11998e, #38ef7d); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="index.html" class="nav-brand">
+      <div class="brand-icon">⚓</div>
+      <span>Maritime<span style="color:var(--ocean)">OS</span></span>
+    </a>
+    <ul class="nav-links">
+      <li><a href="index.html"      class="nav-link">Home</a></li>
+      <li><a href="simulator.html"  class="nav-link">Simulator</a></li>
+      <li><a href="routes.html"     class="nav-link">Route Planner</a></li>
+      <li><a href="algorithms.html" class="nav-link">Algorithms</a></li>
+    </ul>
+    <div class="nav-actions">
+      <button class="theme-btn theme-toggle" title="Toggle theme"><span class="theme-icon">🌙</span></button>
+    </div>
+    <button class="hamburger" id="hamburger" aria-label="Toggle menu" aria-expanded="false">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+</nav>
+<div class="mobile-menu" id="mobile-menu">
+  <a href="index.html"      class="mobile-nav-link">🏠 Home</a>
+  <a href="simulator.html"  class="mobile-nav-link">⚙️ Simulator</a>
+  <a href="routes.html"     class="mobile-nav-link">🗺️ Route Planner</a>
+  <a href="algorithms.html" class="mobile-nav-link">🔬 Algorithms</a>
+</div>
+
+<!-- PAGE HEADER -->
+<div class="page-header">
+  <div class="container page-header-content">
+    <span class="section-label" style="color:var(--ocean-light)">Dijkstra's Algorithm</span>
+    <h1 class="page-header-title">🗺️ Route Planner</h1>
+    <p class="page-header-desc">Find the shortest and cheapest shipping route across our global port network using Dijkstra's algorithm with animated path highlighting.</p>
+    <div class="page-header-badges">
+      <span class="page-header-badge">6 Global Ports</span>
+      <span class="page-header-badge">8 Sea Lanes</span>
+      <span class="page-header-badge">Optimal Pathfinding</span>
+      <span class="page-header-badge">Alternative Routes</span>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<main style="padding:40px 0 80px">
+  <div class="container">
+
+    <!-- Network Legend -->
+    <div class="card-flat" style="margin-bottom:20px;padding:16px 24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
+      <div style="display:flex;align-items:center;gap:20px;flex-wrap:wrap">
+        <span style="font-size:0.8125rem;font-weight:700;color:var(--text-muted)">LEGEND:</span>
+        <div style="display:flex;align-items:center;gap:7px;font-size:0.8125rem;font-weight:600">
+          <div style="width:14px;height:14px;border-radius:50%;background:#1e3a5f;border:2px solid #0ea5e9"></div>Port Node
+        </div>
+        <div style="display:flex;align-items:center;gap:7px;font-size:0.8125rem;font-weight:600">
+          <div style="width:24px;height:3px;background:#94a3b8;border-radius:2px"></div>Sea Lane
+        </div>
+        <div style="display:flex;align-items:center;gap:7px;font-size:0.8125rem;font-weight:600">
+          <div style="width:24px;height:3px;background:#0ea5e9;border-radius:2px"></div>Optimal Route
+        </div>
+        <div style="display:flex;align-items:center;gap:7px;font-size:0.8125rem;font-weight:600">
+          <div style="width:14px;height:14px;border-radius:50%;background:#f59e0b"></div>Start / End
+        </div>
+      </div>
+      <button class="btn btn-secondary btn-sm" onclick="resetGraph()">↺ Reset View</button>
+    </div>
+
+    <div class="route-panel">
+
+      <!-- Graph -->
+      <div>
+        <div style="position:relative">
+          <div id="route-graph"></div>
+          <!-- Colorful Prismatic Overlay -->
+          <div style="position:absolute;top:0;left:0;right:0;bottom:0;pointer-events:none;background:linear-gradient(135deg, rgba(0, 210, 255, 0.08) 0%, rgba(255, 0, 128, 0.08) 100%);z-index:11;border-radius:28px"></div>
+          <div id="graph-loading" class="loading-overlay">
+            <div class="spinner"></div>
+            <div class="loading-text">Finding optimal route...</div>
+          </div>
+        </div>
+        <!-- Port info tooltip -->
+        <div id="port-tooltip" style="display:none;margin-top:20px" class="glass-card">
+          <div style="padding:20px;display:flex;align-items:center;justify-content:space-between">
+            <div>
+              <div style="font-size:0.7rem;color:var(--text-muted);font-weight:700;margin-bottom:6px;text-transform:uppercase;letter-spacing:0.05em">Selected Port Terminal</div>
+              <div id="tooltip-name" style="font-size:1.5rem;font-weight:900;letter-spacing:-0.01em"></div>
+            </div>
+            <div id="tooltip-connections" style="font-size:0.85rem;color:var(--text-secondary);font-weight:500;text-align:right"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Controls & Results -->
+      <div style="display:flex;flex-direction:column;gap:20px">
+
+        <!-- Selector -->
+        <div class="glass-card" style="padding:32px">
+          <h2 style="font-size:1.125rem;font-weight:800;margin-bottom:24px;display:flex;align-items:center;gap:12px">
+            <span style="background:var(--ocean);color:#fff;width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px">🔍</span> 
+            <span>Find Optimal Route</span>
+          </h2>
+          <div style="display:flex;flex-direction:column;gap:14px">
+            <div class="form-group">
+              <label class="form-label" for="src-port">🟢 Source Port</label>
+              <select class="form-select" id="src-port">
+                <option value="Mumbai" selected>Mumbai, India</option>
+                <option value="Dubai">Dubai, UAE</option>
+                <option value="Singapore">Singapore</option>
+                <option value="Rotterdam">Rotterdam, Netherlands</option>
+                <option value="New York">New York, USA</option>
+                <option value="Shanghai">Shanghai, China</option>
+              </select>
+            </div>
+            <div style="text-align:center;font-size:1.5rem;color:var(--text-muted);opacity:0.5;margin:4px 0">↓</div>
+            <div class="form-group">
+              <label class="form-label" for="dst-port" style="color:#ef4444;font-weight:700">🚩 Destination Port</label>
+              <select class="form-select" id="dst-port" style="height:50px;border-radius:12px;font-weight:600">
+                <option value="Mumbai">Mumbai, India</option>
+
+                <option value="Dubai">Dubai, UAE</option>
+                <option value="Singapore">Singapore</option>
+                <option value="Rotterdam">Rotterdam, Netherlands</option>
+                <option value="New York" selected>New York, USA</option>
+                <option value="Shanghai">Shanghai, China</option>
+              </select>
+            </div>
+            <button class="btn btn-primary btn-lg w-full" id="find-btn" onclick="findRoute()" style="height:56px;font-size:1.1rem;font-weight:800;box-shadow:0 10px 20px rgba(14,165,233,0.3)">
+              ⚡ Calculate Global Logistics
+            </button>
+            <button class="btn btn-secondary btn-sm w-full" onclick="swapPorts()" style="height:44px;font-weight:600;letter-spacing:0.02em">⇄ Swap Source & Destination</button>
+          </div>
+        </div>
+
+        <!-- Route Result -->
+        <div id="route-result" style="display:none">
+          <div class="glass-card" style="padding:28px;border:2px solid var(--ocean);box-shadow:0 0 30px rgba(14,165,233,0.15)">
+            <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px">
+              <span style="background:var(--ocean);width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;color:#fff">✓</span>
+              <span style="font-size:1rem;font-weight:800;color:var(--ocean);text-transform:uppercase;letter-spacing:0.05em">Optimal Path Identified</span>
+            </div>
+            <!-- Path -->
+            <div id="route-path-display" style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:24px"></div>
+            <div class="divider" style="margin:20px 0;opacity:0.1"></div>
+            <!-- Stats -->
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px">
+              <div class="info-stat">
+                <span class="info-stat-val text-vibrant-cyan" id="result-distance">—</span>
+                <span class="info-stat-lbl">Distance</span>
+              </div>
+              <div class="info-stat">
+                <span class="info-stat-val text-vibrant-purple" id="result-cost">—</span>
+                <span class="info-stat-lbl">Op. Cost</span>
+              </div>
+              <div class="info-stat">
+                <span class="info-stat-val text-vibrant-green" id="result-time">—</span>
+                <span class="info-stat-lbl">Duration</span>
+              </div>
+            </div>
+            <div class="divider" style="margin:20px 0;opacity:0.1"></div>
+            <div style="font-size:0.75rem;color:var(--text-muted);font-weight:600;display:flex;align-items:center;gap:8px">
+              <span class="spinner-sm" style="display:none"></span>
+              <span>Advanced Logistics Compute: Success</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Stops detail -->
+        <div id="stops-detail" style="display:none" class="glass-card" style="padding:0">
+          <div style="padding:18px 24px;border-bottom:1px solid rgba(255,255,255,0.05)">
+            <h3 style="font-size:0.95rem;font-weight:800;text-transform:uppercase;letter-spacing:0.05em">📍 Journey Breakdown</h3>
+          </div>
+          <div id="stops-list" style="padding:18px 24px;display:flex;flex-direction:column;gap:14px"></div>
+        </div>
+
+      </div><!-- /controls -->
+    </div><!-- /route-panel -->
+
+    <!-- Alternative Routes -->
+    <div id="alternatives-section" style="display:none;margin-top:28px">
+      <div class="card-flat" style="padding:0;overflow:hidden">
+        <div style="padding:20px 24px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
+          <h2 style="font-size:1rem;font-weight:700;display:flex;align-items:center;gap:8px">
+            <span>🔀</span> Alternative Routes
+            <span class="badge badge-navy">Trade-off Analysis</span>
+          </h2>
+          <span style="font-size:0.8125rem;color:var(--text-muted)">Sorted by distance (via intermediate ports)</span>
+        </div>
+        <div class="table-container" style="border:none;border-radius:0">
+          <table class="table alt-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Route Path</th>
+                <th>Via Port</th>
+                <th>Distance</th>
+                <th>Cost</th>
+                <th>Est. Time</th>
+                <th>vs Optimal</th>
+              </tr>
+            </thead>
+            <tbody id="alt-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- All Distances Table -->
+    <div style="margin-top:28px">
+      <div class="card-flat" style="padding:0;overflow:hidden">
+        <div style="padding:20px 24px;border-bottom:1px solid var(--border)">
+          <h2 style="font-size:1rem;font-weight:700;display:flex;align-items:center;gap:8px">
+            <span>📐</span> Port Distance Matrix <span class="badge badge-ocean" style="margin-left:4px">Direct Connections Only</span>
+          </h2>
+        </div>
+        <div class="table-container" style="border:none;border-radius:0">
+          <table class="table" id="distance-matrix"></table>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<!-- FOOTER -->
+<footer class="footer">
+  <div class="container">
+    <div class="footer-bottom" style="border-top:none;padding-top:0">
+      <span>© 2026 Maritime Cargo Optimization System</span>
+      <div style="display:flex;gap:16px">
+        <a href="simulator.html" style="color:rgba(255,255,255,0.45);font-size:0.8125rem">Simulator</a>
+        <a href="algorithms.html" style="color:rgba(255,255,255,0.45);font-size:0.8125rem">Algorithms</a>
+        <a href="index.html" style="color:rgba(255,255,255,0.45);font-size:0.8125rem">Home</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<div id="toast-container" class="toast-container"></div>
+
+<!-- Leaflet JS -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="js/shared.js"></script>
+<script src="js/algorithms.js"></script>
+<script>
+// ==================== MAP CONFIG ====================
+const isDark = () => document.documentElement.getAttribute('data-theme') === 'dark';
+let map = null, markers = {}, polylines = [], pathPolylines = [];
+let currentPath = [];
+
+const PORT_COORDS = {
+  'Mumbai':    [18.9438, 72.8387],
+  'Dubai':     [25.2048, 55.2708],
+  'Singapore': [1.3521, 103.8198],
+  'Rotterdam': [51.9225, 4.47917],
+  'New York':  [40.7128, -74.0060],
+  'Shanghai':  [31.2304, 121.4737]
+};
+
+const PORT_COLORS = {
+  'Mumbai':    '#FF3B30',  // Vivid Red
+  'Dubai':     '#FF9500',  // Vivid Orange
+  'Singapore': '#34C759',  // Vivid Green
+  'Rotterdam': '#007AFF',  // Vivid Blue
+  'New York':  '#5856D6',  // Vivid Indigo
+  'Shanghai':  '#AF52DE'   // Vivid Purple
+};
+
+const PORT_EMOJIS = {
+  'Mumbai': '🏙️', 'Dubai': '⚓', 'Singapore': '🌊', 'Rotterdam': '🏭', 'New York': '🗽', 'Shanghai': '🏙️'
+};
+
+const TILES = {
+  light: 'https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png',
+  dark: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager_labels_under/{z}/{x}/{y}{r}.png'
+};
+
+// Precise Maritime Waypoints for "No Shortcut" Realism
+const SUEZ_CANAL = [29.93, 32.55];
+const GIBRALTAR = [35.94, -5.35];
+const BAB_AL_MANDAB = [12.58, 43.34];
+const MALACCA_STRAIT = [1.25, 103.2];
+const SRI_LANKA_SOUTH = [5.5, 80.52];
+const USHANT_ISLAND = [48.4, -5.1];
+const ENGLISH_CHANNEL_ENTRANCE = [50.5, -0.5];
+const SOUTH_CHINA_SEA_CENTRAL = [14.0, 113.0];
+const TAIWAN_STRAIT_SOUTH = [21.5, 119.5];
+const RED_SEA_CENTRAL = [20.0, 38.5];
+const MED_CENTRAL = [34.5, 18.0];
+const ARABIAN_SEA_WEST = [15.0, 56.0];
+const ATLANTIC_MID = [42.0, -35.0];
+const ATLANTIC_WEST = [39.0, -60.0];
+
+// Colorful Sea Lane Graph
+const SEA_LANE_PROPS = {
+  'Mumbai|Dubai':        { color: '#FF5733', waypoints: [[18.5, 65.0], [24.0, 59.5]] },
+  'Mumbai|Singapore':    { color: '#33FF57', waypoints: [[10.0, 75.0], SRI_LANKA_SOUTH, [5.0, 94.0], MALACCA_STRAIT] },
+  'Dubai|Singapore':     { color: '#3357FF', waypoints: [[16.0, 57.0], [8.0, 72.0], SRI_LANKA_SOUTH, [5.0, 94.0], MALACCA_STRAIT] },
+  'Dubai|Rotterdam':     { color: '#F333FF', waypoints: [BAB_AL_MANDAB, RED_SEA_CENTRAL, SUEZ_CANAL, MED_CENTRAL, [37.5, 5.0], GIBRALTAR, USHANT_ISLAND, ENGLISH_CHANNEL_ENTRANCE] },
+  'Singapore|Shanghai':  { color: '#FFB833', waypoints: [[6.0, 106.0], SOUTH_CHINA_SEA_CENTRAL, TAIWAN_STRAIT_SOUTH, [28.0, 122.5]] },
+  'Rotterdam|New York':  { color: '#33FFF3', waypoints: [ENGLISH_CHANNEL_ENTRANCE, USHANT_ISLAND, [45.0, -15.0], ATLANTIC_MID, ATLANTIC_WEST] },
+  'New York|Shanghai':   { color: '#FF3385', waypoints: [ATLANTIC_WEST, ATLANTIC_MID, GIBRALTAR, MED_CENTRAL, SUEZ_CANAL, RED_SEA_CENTRAL, BAB_AL_MANDAB, SRI_LANKA_SOUTH, MALACCA_STRAIT] },
+  'Singapore|Rotterdam': { color: '#8533FF', waypoints: [SRI_LANKA_SOUTH, BAB_AL_MANDAB, SUEZ_CANAL, GIBRALTAR, USHANT_ISLAND, ENGLISH_CHANNEL_ENTRANCE] }
+};
+
+let tileLayer = null;
+
+function initMap() {
+  const container = document.getElementById('route-graph');
+  if (map) map.remove();
+
+  map = L.map('route-graph', {
+    center: [20, 20],
+    zoom: 2.5,
+    minZoom: 2,
+    maxZoom: 10,
+    zoomControl: false,
+    attributionControl: false
+  });
+
+  const theme = isDark() ? 'dark' : 'light';
+  tileLayer = L.tileLayer(TILES[theme], {
+    maxZoom: 20,
+    attribution: '© OpenStreetMap'
+  }).addTo(map);
+
+  // Advanced Color-Warping for "Aesthetic Global" feel
+  // This turns standard colors into a rich, saturated spectrum
+  const filter = isDark() 
+    ? 'hue-rotate(-10deg) saturate(1.4) brightness(0.9) contrast(1.1)' 
+    : 'hue-rotate(-15deg) saturate(1.8) contrast(1.05) brightness(0.95)';
+    
+  tileLayer.getContainer().style.filter = filter;
+
+  // Add Ports
+  Object.entries(PORT_COORDS).forEach(([name, coords]) => {
+    const color = PORT_COLORS[name];
+    const icon = L.divIcon({
+      className: 'custom-port-icon',
+      html: `<div class="port-marker" style="--port-color: ${color}" title="${name}">
+               <div class="port-icon-inner">${PORT_EMOJIS[name]}</div>
+               <div class="port-label">${name}</div>
+             </div>`,
+      iconSize: [46, 60],
+      iconAnchor: [23, 23]
+    });
+
+    const marker = L.marker(coords, { icon: icon }).addTo(map);
+    marker.on('click', () => selectPort(name));
+    markers[name] = marker;
+  });
+
+  drawSeaLanes();
+}
+
+function getPathPoints(from, to) {
+  const key = [from, to].sort().join('|');
+  const props = SEA_LANE_PROPS[key] || { waypoints: [] };
+  const pts = [PORT_COORDS[from], ...props.waypoints, PORT_COORDS[to]];
+  // If the key was sorted, we might need to reverse if from matches the second element
+  if (Object.keys(SEA_LANE_PROPS).includes([to, from].join('|'))) {
+    // Already sorted in key, but points order matters for polyline
+  }
+  return pts;
+}
+
+function drawSeaLanes() {
+  polylines.forEach(p => p.remove());
+  polylines = [];
+  const seen = new Set();
+  const dark = isDark();
+
+  for (const [from, connections] of Object.entries(PORT_GRAPH)) {
+    for (const edge of connections) {
+      const key = [from, edge.to].sort().join('|');
+      if (seen.has(key)) continue;
+      seen.add(key);
+
+      const props = SEA_LANE_PROPS[key] || { waypoints: [], color: '#cbd5e1' };
+      const pts = [PORT_COORDS[from], ...props.waypoints, PORT_COORDS[edge.to]];
+
+      const poly = L.polyline(pts, {
+        color: props.color,
+        weight: 4,
+        dashArray: '10, 15',
+        opacity: 0.85,
+        smoothFactor: 2,
+        interactive: false
+      }).addTo(map);
+      
+      polylines.push(poly);
+    }
+  }
+}
+
+function selectPort(port) {
+  const conns = PORT_GRAPH[port] || [];
+  const tooltip = document.getElementById('port-tooltip');
+  document.getElementById('tooltip-name').textContent = `${PORT_EMOJIS[port]} ${port}`;
+  document.getElementById('tooltip-connections').innerHTML = conns.map(c =>
+    `<span style="color:var(--ocean);font-weight:700">→</span> ${c.to} <span style="color:var(--text-muted);font-size:0.75rem">(${c.distance.toLocaleString()}km)</span>`
+  ).join('<br>');
+  tooltip.style.display = 'block';
+
+  map.flyTo(PORT_COORDS[port], 4, { duration: 1.5 });
+}
+
+function highlightPath(path) {
+  if (!path || path.length < 2) return;
+  pathPolylines.forEach(p => p.remove());
+  pathPolylines = [];
+
+  const fullPathPoints = [];
+  for (let i = 0; i < path.length - 1; i++) {
+    const from = path[i], to = path[i+1];
+    const key = [from, to].sort().join('|');
+    const props = SEA_LANE_PROPS[key] || { waypoints: [] };
+    
+    let segment = [PORT_COORDS[from], ...props.waypoints, PORT_COORDS[to]];
+    // If the order in key is different from path direction, reverse waypoints
+    if (key !== from+'|'+to && key !== to+'|'+from) { /* should not happen */ }
+    if (key === to+'|'+from) segment = [PORT_COORDS[from], ...([...props.waypoints].reverse()), PORT_COORDS[to]];
+    
+    if (i > 0) segment.shift(); // remove duplicate point
+    fullPathPoints.push(...segment);
+  }
+  
+  const polyGlowOuter = L.polyline(fullPathPoints, {
+    color: '#7928ca',
+    weight: 24,
+    opacity: 0.15,
+    lineJoin: 'round'
+  }).addTo(map);
+
+  const polyGlowInner = L.polyline(fullPathPoints, {
+    color: '#ff0080',
+    weight: 12,
+    opacity: 0.3,
+    lineJoin: 'round'
+  }).addTo(map);
+
+  const poly = L.polyline(fullPathPoints, {
+    color: '#00d2ff',
+    weight: 6,
+    opacity: 1,
+    lineJoin: 'round',
+    dashArray: '15, 25',
+    lineCap: 'round'
+  }).addTo(map);
+
+  // Animation effect
+  let offset = 0;
+  const anim = setInterval(() => {
+    offset += 3;
+    poly.setStyle({ dashOffset: -offset });
+    if (!pathPolylines.includes(poly)) clearInterval(anim);
+  }, 25);
+
+  pathPolylines.push(polyGlowOuter, polyGlowInner, poly);
+
+  const bounds = L.latLngBounds(fullPathPoints);
+  map.flyToBounds(bounds, { padding: [80, 80], duration: 2 });
+}
+
+function resetGraph() {
+  pathPolylines.forEach(p => p.remove());
+  pathPolylines = [];
+  
+  map.setView([25, 40], 2);
+  currentPath = [];
+  
+  document.getElementById('route-result').style.display = 'none';
+  document.getElementById('stops-detail').style.display = 'none';
+  document.getElementById('alternatives-section').style.display = 'none';
+  document.getElementById('port-tooltip').style.display = 'none';
+}
+
+// ==================== FIND ROUTE ====================
+function findRoute() {
+  const src = document.getElementById('src-port').value;
+  const dst = document.getElementById('dst-port').value;
+
+  if (src === dst) { showToast('Source and destination must be different!', 'warning'); return; }
+
+  const loading = document.getElementById('graph-loading');
+  loading.classList.add('active');
+  document.getElementById('find-btn').disabled = true;
+
+  setTimeout(() => {
+    const result = dijkstra(src, dst);
+
+    if (!result.valid) {
+      showToast('No route found between selected ports.', 'error');
+      loading.classList.remove('active');
+      document.getElementById('find-btn').disabled = false;
+      return;
+    }
+
+    currentPath = result.path;
+    highlightPath(result.path);
+    renderRouteResult(result);
+
+    const alts = findAlternatives(src, dst);
+    renderAlternatives(alts, result);
+
+    loading.classList.remove('active');
+    document.getElementById('find-btn').disabled = false;
+    showToast(`🚀 Optimal route found: ${result.path.join(' → ')}`, 'success', 4000);
+  }, 1600);
+}
+
+function renderRouteResult(result) {
+  document.getElementById('route-result').style.display = 'block';
+  document.getElementById('result-distance').textContent = fmtKm(result.distance);
+  document.getElementById('result-cost').textContent = fmt$(result.cost);
+  document.getElementById('result-time').textContent = fmtDays(result.time);
+
+  // Path display
+  const pathDiv = document.getElementById('route-path-display');
+  pathDiv.innerHTML = result.path.map((port, i) => `
+    ${i > 0 ? '<span class="path-arrow">→</span>' : ''}
+    <span class="port-tag" style="${i===0||i===result.path.length-1 ? 'background:var(--amber);color:#fff' : ''}">${PORT_EMOJIS[port]} ${port}</span>
+  `).join('');
+
+  // Stops detail
+  const stopsList = document.getElementById('stops-list');
+  const stops = result.path;
+  stopsList.innerHTML = stops.map((port, i) => {
+    if (i === stops.length - 1) {
+      return `<div style="display:flex;align-items:center;gap:10px">
+        <span style="font-size:20px">🏁</span>
+        <div><span style="font-weight:700">${port}</span> <span style="font-size:0.78rem;color:var(--text-muted)">(Destination)</span></div>
+      </div>`;
+    }
+    const edge = PORT_GRAPH[port].find(e => e.to === stops[i+1]);
+    return `<div style="display:flex;align-items:center;gap:10px">
+      <span style="font-size:18px">${i === 0 ? '🚢' : '⚓'}</span>
+      <div>
+        <span style="font-weight:700">${port}</span>
+        ${i === 0 ? '<span style="font-size:0.78rem;color:var(--green);font-weight:600"> (Origin)</span>' : ''}
+      </div>
+      <div style="flex:1;height:1px;border-top:2px dashed var(--border);margin:0 8px"></div>
+      <div style="font-size:0.78rem;color:var(--text-muted);white-space:nowrap">
+        ${edge ? `${edge.distance.toLocaleString()} km · ${fmt$(edge.cost)}` : ''}
+      </div>
+    </div>`;
+  }).join('');
+  document.getElementById('stops-detail').style.display = 'block';
+}
+
+function renderAlternatives(alts, optimal) {
+  const section = document.getElementById('alternatives-section');
+  const tbody = document.getElementById('alt-tbody');
+
+  if (alts.length === 0) {
+    section.style.display = 'none';
+    return;
+  }
+  section.style.display = 'block';
+
+  tbody.innerHTML = alts.map((alt, i) => {
+    const extraDist = alt.distance - optimal.distance;
+    const extraCost = alt.cost - optimal.cost;
+    return `<tr>
+      <td><span class="badge badge-navy">${i + 2}</span></td>
+      <td style="font-size:0.8rem;font-weight:500">${alt.path.map(p => `<span class="port-tag" style="margin:2px;font-size:0.65rem">${p}</span>`).join(' → ')}</td>
+      <td><span class="port-tag" style="background:rgba(139,92,246,0.1);color:#7c3aed;border:1px solid rgba(139,92,246,0.2)">${alt.via}</span></td>
+      <td style="font-weight:600">${fmtKm(alt.distance)}</td>
+      <td style="font-weight:600">${fmt$(alt.cost)}</td>
+      <td>${fmtDays(alt.time)}</td>
+      <td>
+        <span style="font-size:0.78rem;font-weight:700;color:#ef4444">
+          +${extraDist.toLocaleString()} km<br>
+          <span style="color:#d97706">+${fmt$(extraCost)}</span>
+        </span>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function swapPorts() {
+  const src = document.getElementById('src-port');
+  const dst = document.getElementById('dst-port');
+  const tmp = src.value;
+  src.value = dst.value;
+  dst.value = tmp;
+  showToast('⇄ Ports swapped!', 'info', 1800);
+}
+
+// ==================== DISTANCE MATRIX ====================
+function buildDistanceMatrix() {
+  const table = document.getElementById('distance-matrix');
+  const thead = `<thead><tr><th style="background:var(--bg-primary)">From \\ To</th>${PORTS.map(p => `<th>${PORT_EMOJIS[p]} ${p}</th>`).join('')}</tr></thead>`;
+  const tbody = PORTS.map(from => {
+    const cells = PORTS.map(to => {
+      if (from === to) return '<td style="background:var(--bg-primary);color:var(--text-muted);text-align:center">—</td>';
+      const edge = PORT_GRAPH[from]?.find(e => e.to === to);
+      if (!edge) return '<td style="text-align:center;color:var(--text-muted);font-size:0.8rem">No direct</td>';
+      return `<td style="text-align:center;white-space:nowrap">
+        <div style="font-weight:700;font-size:0.8rem">${edge.distance.toLocaleString()} km</div>
+        <div style="font-size:0.7rem;color:var(--amber-dark)">$${edge.cost.toLocaleString()}</div>
+      </td>`;
+    }).join('');
+    return `<tr><td style="font-weight:700;white-space:nowrap">${PORT_EMOJIS[from]} ${from}</td>${cells}</tr>`;
+  }).join('');
+  table.innerHTML = `${thead}<tbody>${tbody}</tbody>`;
+}
+
+// ==================== THEME CHANGE ====================
+function onThemeChange() {
+  setTimeout(() => {
+    if (map) {
+      const theme = isDark() ? 'dark' : 'light';
+      tileLayer.setUrl(TILES[theme]);
+      drawSeaLanes();
+    }
+  }, 100);
+}
+
+document.querySelectorAll('.theme-toggle').forEach(btn => btn.addEventListener('click', onThemeChange));
+
+// ==================== INIT ====================
+document.addEventListener('DOMContentLoaded', () => {
+  initMap();
+  buildDistanceMatrix();
+});
+</script>
+</body>
+</html>

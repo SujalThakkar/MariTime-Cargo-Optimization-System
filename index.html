@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Maritime Cargo Optimization System — Algorithm-Driven Logistics</title>
+  <meta name="description" content="Smart maritime logistics optimization using 0/1 Knapsack, Greedy, Dijkstra's, and Sorting algorithms for maximum profit cargo selection and optimal route planning.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- ==================== NAVIGATION ==================== -->
+<nav class="nav" role="navigation" aria-label="Main navigation">
+  <div class="nav-inner">
+    <a href="index.html" class="nav-brand">
+      <div class="brand-icon">⚓</div>
+      <span>Maritime<span style="color:var(--ocean)">OS</span></span>
+    </a>
+    <ul class="nav-links">
+      <li><a href="index.html"       class="nav-link">Home</a></li>
+      <li><a href="simulator.html"   class="nav-link">Simulator</a></li>
+      <li><a href="routes.html"      class="nav-link">Route Planner</a></li>
+      <li><a href="algorithms.html"  class="nav-link">Algorithms</a></li>
+    </ul>
+    <div class="nav-actions">
+      <button class="theme-btn theme-toggle" title="Toggle dark mode" aria-label="Toggle dark mode">
+        <span class="theme-icon">🌙</span>
+      </button>
+      <a href="simulator.html" class="btn-nav">Try Simulator →</a>
+    </div>
+    <button class="hamburger" id="hamburger" aria-label="Toggle menu" aria-expanded="false">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+</nav>
+<div class="mobile-menu" id="mobile-menu">
+  <a href="index.html"      class="mobile-nav-link">🏠 Home</a>
+  <a href="simulator.html"  class="mobile-nav-link">⚙️ Simulator</a>
+  <a href="routes.html"     class="mobile-nav-link">🗺️ Route Planner</a>
+  <a href="algorithms.html" class="mobile-nav-link">🔬 Algorithms</a>
+</div>
+
+<!-- ==================== HERO ==================== -->
+<section class="hero" id="hero" aria-labelledby="hero-title">
+  <div class="hero-bg-grid"></div>
+  <div class="hero-glow-1"></div>
+  <div class="hero-glow-2"></div>
+  <div class="container">
+    <div class="hero-content">
+      <!-- Left -->
+      <div class="hero-left">
+        <div class="hero-eyebrow">
+          <span class="eyebrow-dot"></span>
+          Algorithm-Powered Maritime Logistics
+        </div>
+        <h1 class="hero-title" id="hero-title">
+          Smart <span class="text-gradient">Cargo</span><br>
+          Optimization<br>
+          <span style="color:var(--amber-light)">at Sea</span>
+        </h1>
+        <p class="hero-subtitle">
+          Maximize profit, minimize distance. Our system uses 4 classical algorithms —
+          0/1 Knapsack, Greedy, Dijkstra's, and Sorting — to solve real maritime logistics
+          challenges with mathematical precision.
+        </p>
+        <div class="hero-cta">
+          <a href="simulator.html" class="hero-btn-primary">
+            ⚙️ Try Simulator
+          </a>
+          <a href="algorithms.html" class="hero-btn-secondary">
+            🔬 View Algorithms
+          </a>
+        </div>
+        <!-- Trust badges -->
+        <div style="display:flex;gap:24px;margin-top:44px;flex-wrap:wrap">
+          <div style="display:flex;align-items:center;gap:8px">
+            <span style="font-size:20px">✅</span>
+            <span style="font-size:0.8125rem;color:rgba(255,255,255,0.5);font-weight:500">Optimal Selection</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px">
+            <span style="font-size:20px">🌐</span>
+            <span style="font-size:0.8125rem;color:rgba(255,255,255,0.5);font-weight:500">6 Global Ports</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px">
+            <span style="font-size:20px">⚡</span>
+            <span style="font-size:0.8125rem;color:rgba(255,255,255,0.5);font-weight:500">Real-time Results</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Visual -->
+      <div class="hero-visual">
+        <div class="hero-ship-card">
+          <!-- Ship SVG -->
+          <svg viewBox="0 0 340 180" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-height:180px;margin-bottom:16px">
+            <!-- Ocean -->
+            <defs>
+              <linearGradient id="oceanGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#0c4a6e" stop-opacity="0.9"/>
+                <stop offset="100%" stop-color="#0ea5e9" stop-opacity="0.5"/>
+              </linearGradient>
+              <linearGradient id="hullGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#1e293b"/>
+                <stop offset="100%" stop-color="#0f172a"/>
+              </linearGradient>
+            </defs>
+            <!-- Sky -->
+            <rect width="340" height="180" fill="none"/>
+            <!-- Stars -->
+            <circle cx="20" cy="15" r="1.2" fill="rgba(255,255,255,0.6)"/>
+            <circle cx="60" cy="25" r="1" fill="rgba(255,255,255,0.5)"/>
+            <circle cx="120" cy="10" r="1.5" fill="rgba(255,255,255,0.7)"/>
+            <circle cx="200" cy="20" r="1" fill="rgba(255,255,255,0.5)"/>
+            <circle cx="280" cy="8" r="1.2" fill="rgba(255,255,255,0.6)"/>
+            <circle cx="310" cy="30" r="1" fill="rgba(255,255,255,0.4)"/>
+            <!-- Ocean base -->
+            <path d="M0,130 Q85,118 170,130 T340,130 L340,180 L0,180 Z" fill="url(#oceanGrad)"/>
+            <path d="M0,140 Q85,128 170,140 T340,140 L340,180 L0,180 Z" fill="#0ea5e9" fill-opacity="0.35"/>
+            <path d="M0,150 Q85,140 170,150 T340,150 L340,180 L0,180 Z" fill="#0ea5e9" fill-opacity="0.2"/>
+            <!-- Ship Hull -->
+            <path d="M60,125 L280,125 L264,142 L76,142 Z" fill="url(#hullGrad)"/>
+            <!-- Ship Body -->
+            <rect x="85" y="90" width="170" height="40" rx="3" fill="#1e3a5f"/>
+            <!-- Bridge -->
+            <rect x="136" y="62" width="80" height="32" rx="4" fill="#0c2240"/>
+            <!-- Bridge windows -->
+            <rect x="145" y="70" width="14" height="10" rx="2" fill="#38bdf8" opacity="0.85"/>
+            <rect x="164" y="70" width="14" height="10" rx="2" fill="#38bdf8" opacity="0.85"/>
+            <rect x="183" y="70" width="14" height="10" rx="2" fill="#fbbf24" opacity="0.7"/>
+            <rect x="202" y="70" width="6" height="10" rx="1" fill="#38bdf8" opacity="0.6"/>
+            <!-- Radar / antenna -->
+            <line x1="176" y1="46" x2="176" y2="62" stroke="#64748b" stroke-width="2"/>
+            <circle cx="176" cy="43" r="4" fill="#fbbf24"/>
+            <circle cx="176" cy="43" r="7" fill="none" stroke="#fbbf24" stroke-width="1" opacity="0.4"/>
+            <!-- Cargo containers -->
+            <rect x="92" y="97" width="30" height="26" rx="2" fill="#0ea5e9" opacity="0.9"/>
+            <rect x="126" y="97" width="30" height="26" rx="2" fill="#f59e0b" opacity="0.9"/>
+            <rect x="160" y="97" width="30" height="26" rx="2" fill="#10b981" opacity="0.9"/>
+            <rect x="194" y="97" width="30" height="26" rx="2" fill="#8b5cf6" opacity="0.8"/>
+            <rect x="228" y="97" width="24" height="26" rx="2" fill="#0ea5e9" opacity="0.7"/>
+            <!-- Container lines -->
+            <line x1="107" y1="97" x2="107" y2="123" stroke="rgba(255,255,255,0.2)" stroke-width="1"/>
+            <line x1="141" y1="97" x2="141" y2="123" stroke="rgba(255,255,255,0.2)" stroke-width="1"/>
+            <line x1="175" y1="97" x2="175" y2="123" stroke="rgba(255,255,255,0.2)" stroke-width="1"/>
+            <line x1="209" y1="97" x2="209" y2="123" stroke="rgba(255,255,255,0.2)" stroke-width="1"/>
+            <!-- Chimney -->
+            <rect x="240" y="74" width="10" height="22" rx="2" fill="#334155"/>
+            <path d="M237,68 L253,68 L250,74 L240,74 Z" fill="#334155"/>
+            <!-- Smoke -->
+            <circle cx="245" cy="60" r="5" fill="rgba(148,163,184,0.3)"/>
+            <circle cx="248" cy="52" r="4" fill="rgba(148,163,184,0.2)"/>
+            <circle cx="244" cy="44" r="3" fill="rgba(148,163,184,0.15)"/>
+            <!-- Wake -->
+            <path d="M264,138 Q290,133 340,135" stroke="#7dd3fc" stroke-width="1.5" fill="none" opacity="0.5"/>
+            <path d="M264,141 Q290,138 340,138" stroke="#7dd3fc" stroke-width="1" fill="none" opacity="0.35"/>
+          </svg>
+
+          <!-- Route display -->
+          <div class="route-visual">
+            <div class="route-port-tag">🏙️ Mumbai</div>
+            <div class="route-line"></div>
+            <div class="route-port-tag">⚓ Dubai</div>
+            <div class="route-line"></div>
+            <div class="route-port-tag">🌊 Singapore</div>
+          </div>
+
+          <!-- Stat row inside card -->
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:20px">
+            <div style="text-align:center">
+              <div style="font-size:1.125rem;font-weight:900;color:#38bdf8">$2,450</div>
+              <div style="font-size:0.68rem;color:rgba(255,255,255,0.45);font-weight:500;margin-top:2px">Max Profit</div>
+            </div>
+            <div style="text-align:center;border-left:1px solid rgba(255,255,255,0.1);border-right:1px solid rgba(255,255,255,0.1)">
+              <div style="font-size:1.125rem;font-weight:900;color:#fbbf24">450 kg</div>
+              <div style="font-size:0.68rem;color:rgba(255,255,255,0.45);font-weight:500;margin-top:2px">Cargo Load</div>
+            </div>
+            <div style="text-align:center">
+              <div style="font-size:1.125rem;font-weight:900;color:#34d399">5,900 km</div>
+              <div style="font-size:0.68rem;color:rgba(255,255,255,0.45);font-weight:500;margin-top:2px">Distance</div>
+            </div>
+          </div>
+
+          <!-- Cargo chips -->
+          <div class="cargo-chips-row">
+            <span class="cargo-chip">📦 Electronics</span>
+            <span class="cargo-chip">💊 Pharma</span>
+            <span class="cargo-chip">⚙️ Machinery</span>
+            <span class="cargo-chip">🚗 Auto Parts</span>
+          </div>
+        </div>
+
+        <!-- Floating pills -->
+        <div class="hero-pill pill-tl">✅ Optimal Route Found</div>
+        <div class="hero-pill pill-br">📊 Profit +34% vs Greedy</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== STATS BAR ==================== -->
+<section class="stats-bar" aria-label="System statistics">
+  <div class="stats-bar-inner container">
+    <div class="stats-bar-item">
+      <div class="stats-bar-value" data-target="4" data-suffix="">
+        <span>4</span>
+      </div>
+      <div class="stats-bar-label">Core Algorithms</div>
+    </div>
+    <div class="stats-bar-item">
+      <div class="stats-bar-value" data-target="6" data-suffix="">
+        <span>6</span>
+      </div>
+      <div class="stats-bar-label">Global Ports Mapped</div>
+    </div>
+    <div class="stats-bar-item">
+      <div class="stats-bar-value" data-target="1000" data-suffix="kg">
+        <span>1000kg</span>
+      </div>
+      <div class="stats-bar-label">Max Ship Capacity</div>
+    </div>
+    <div class="stats-bar-item">
+      <div class="stats-bar-value" data-target="100" data-suffix="%">
+        <span>100%</span>
+      </div>
+      <div class="stats-bar-label">Optimal Precision</div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== FEATURES ==================== -->
+<section class="section" id="algorithms" aria-labelledby="features-title">
+  <div class="container">
+    <div style="text-align:center;max-width:640px;margin:0 auto 56px" class="reveal">
+      <span class="section-label">Core Engine</span>
+      <h2 class="section-title" id="features-title">Four Algorithms, One<br><span class="text-gradient">Seamless System</span></h2>
+      <p class="section-desc" style="margin:0 auto">
+        Each algorithm is purpose-built for a specific stage of maritime cargo optimization, working together for maximum efficiency.
+      </p>
+    </div>
+
+    <div class="grid-2" style="gap:28px">
+      <!-- Knapsack -->
+      <div class="card reveal reveal-d1" style="border-top:3px solid var(--ocean)">
+        <div class="feature-icon icon-ocean">🎒</div>
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px;gap:10px">
+          <h3 class="feature-title">0/1 Knapsack (DP)</h3>
+          <span class="complexity-badge">O(n·W)</span>
+        </div>
+        <p class="feature-desc">
+          Uses bottom-up dynamic programming to find the <strong>guaranteed optimal</strong> cargo combination
+          that maximizes profit within the ship's weight capacity. Builds a DP table of size n×W
+          and backtracks to recover the selected items.
+        </p>
+        <a href="algorithms.html#knapsack" class="feature-link">Learn More →</a>
+      </div>
+
+      <!-- Greedy -->
+      <div class="card reveal reveal-d2" style="border-top:3px solid var(--amber)">
+        <div class="feature-icon icon-amber">⚡</div>
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px;gap:10px">
+          <h3 class="feature-title">Greedy Algorithm</h3>
+          <span class="complexity-badge">O(n log n)</span>
+        </div>
+        <p class="feature-desc">
+          Sorts cargo by profit-to-weight ratio and greedily selects highest-value items first.
+          Fast and simple, but may miss globally optimal combinations.
+          Serves as a <strong>baseline comparison</strong> against the DP solution.
+        </p>
+        <a href="algorithms.html#greedy" class="feature-link">Learn More →</a>
+      </div>
+
+      <!-- Dijkstra -->
+      <div class="card reveal reveal-d3" style="border-top:3px solid var(--green)">
+        <div class="feature-icon icon-green">🗺️</div>
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px;gap:10px">
+          <h3 class="feature-title">Dijkstra's Shortest Path</h3>
+          <span class="complexity-badge">O((V+E) log V)</span>
+        </div>
+        <p class="feature-desc">
+          Finds the shortest (and cheapest) shipping route across a weighted port network graph.
+          Uses a min-priority queue, visits ports in order of increasing distance, and guarantees
+          the <strong>globally optimal route</strong> between any two ports.
+        </p>
+        <a href="algorithms.html#dijkstra" class="feature-link">Learn More →</a>
+      </div>
+
+      <!-- Sorting -->
+      <div class="card reveal reveal-d4" style="border-top:3px solid var(--purple)">
+        <div class="feature-icon" style="background:rgba(139,92,246,0.1)">📊</div>
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px;gap:10px">
+          <h3 class="feature-title">Sorting Algorithms</h3>
+          <span class="complexity-badge">O(n log n)</span>
+        </div>
+        <p class="feature-desc">
+          Multi-criteria cargo sorting by profit, weight, profit/weight ratio, or priority.
+          Underpins both the Greedy Algorithm and result presentation.
+          Supports efficient preprocessing for all downstream optimization steps.
+        </p>
+        <a href="algorithms.html#sorting" class="feature-link">Learn More →</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== HOW IT WORKS ==================== -->
+<section class="section" style="background:var(--bg-secondary);border-top:1px solid var(--border);border-bottom:1px solid var(--border)" id="how-it-works">
+  <div class="container">
+    <div style="text-align:center;max-width:560px;margin:0 auto 56px" class="reveal">
+      <span class="section-label">System Flow</span>
+      <h2 class="section-title">How It Works</h2>
+      <p class="section-desc" style="margin:0 auto">
+        Three simple steps from cargo input to optimized results delivered in milliseconds.
+      </p>
+    </div>
+    <div class="steps-grid">
+      <div class="step-card card reveal reveal-d1">
+        <div class="step-num">1</div>
+        <span class="step-icon">📦</span>
+        <h3 class="step-title">Input Cargo</h3>
+        <p class="step-desc">
+          Enter cargo items with name, weight, profit, destination port, and priority level.
+          Pre-loaded with 8 real-world maritime cargo types.
+        </p>
+      </div>
+      <div class="step-card card reveal reveal-d2">
+        <div class="step-num">2</div>
+        <span class="step-icon">🧮</span>
+        <h3 class="step-title">Optimize Load</h3>
+        <p class="step-desc">
+          The 0/1 Knapsack DP algorithm selects the maximum-profit cargo combination
+          within ship capacity. Compared side-by-side with Greedy output.
+        </p>
+      </div>
+      <div class="step-card card reveal reveal-d3">
+        <div class="step-num">3</div>
+        <span class="step-icon">🗺️</span>
+        <h3 class="step-title">Find Best Route</h3>
+        <p class="step-desc">
+          Dijkstra's algorithm computes the shortest and cheapest path across the
+          global port network. View alternative routes with trade-off analysis.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== CTA BANNER ==================== -->
+<section class="section reveal">
+  <div class="container">
+    <div style="background:linear-gradient(135deg,#0f172a,#0c4a6e);border-radius:24px;padding:56px 48px;text-align:center;position:relative;overflow:hidden">
+      <div style="position:absolute;inset:0;background:radial-gradient(ellipse at 70% 40%,rgba(14,165,233,0.2) 0%,transparent 60%)"></div>
+      <div style="position:relative;z-index:1">
+        <span style="font-size:2.5rem;display:block;margin-bottom:18px">🚢</span>
+        <h2 style="font-size:clamp(1.625rem,4vw,2.25rem);font-weight:900;color:#fff;margin-bottom:16px">
+          Ready to Optimize Your<br>Cargo Operations?
+        </h2>
+        <p style="color:rgba(255,255,255,0.65);font-size:1rem;max-width:480px;margin:0 auto 36px;line-height:1.7">
+          Try the cargo simulator with real pre-loaded data, or explore the algorithm deep-dives to understand the math behind the system.
+        </p>
+        <div style="display:flex;gap:14px;justify-content:center;flex-wrap:wrap">
+          <a href="simulator.html" class="hero-btn-primary">⚙️ Launch Simulator</a>
+          <a href="routes.html" class="hero-btn-secondary">🗺️ Plan a Route</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== FOOTER ==================== -->
+<footer class="footer" role="contentinfo">
+  <div class="container">
+    <div class="footer-top">
+      <div>
+        <div class="footer-brand-name">
+          <div class="brand-icon">⚓</div>
+          Maritime Cargo OS
+        </div>
+        <p class="footer-brand-desc">
+          A complete algorithm visualization and simulation system for maritime cargo optimization.
+          Built with classical computer science algorithms translated into real-world logistics.
+        </p>
+        <div class="tech-chips" style="margin-top:20px">
+          <span class="tech-chip">HTML5</span>
+          <span class="tech-chip">JavaScript</span>
+          <span class="tech-chip">Chart.js</span>
+          <span class="tech-chip">Vis.js</span>
+          <span class="tech-chip">C Algorithms</span>
+        </div>
+      </div>
+      <div>
+        <div class="footer-col-title">System</div>
+        <ul class="footer-links-list">
+          <li><a href="index.html">Home</a></li>
+          <li><a href="simulator.html">Cargo Simulator</a></li>
+          <li><a href="routes.html">Route Planner</a></li>
+          <li><a href="algorithms.html">Algorithms</a></li>
+        </ul>
+      </div>
+      <div>
+        <div class="footer-col-title">Algorithms</div>
+        <ul class="footer-links-list">
+          <li><a href="algorithms.html#knapsack">0/1 Knapsack DP</a></li>
+          <li><a href="algorithms.html#greedy">Greedy Selection</a></li>
+          <li><a href="algorithms.html#dijkstra">Dijkstra's Path</a></li>
+          <li><a href="algorithms.html#sorting">Sorting Methods</a></li>
+        </ul>
+      </div>
+      <div>
+        <div class="footer-col-title">Ports Network</div>
+        <ul class="footer-links-list">
+          <li><a href="routes.html">Mumbai</a></li>
+          <li><a href="routes.html">Dubai</a></li>
+          <li><a href="routes.html">Singapore</a></li>
+          <li><a href="routes.html">Rotterdam</a></li>
+          <li><a href="routes.html">New York</a></li>
+          <li><a href="routes.html">Shanghai</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 Maritime Cargo Optimization System. All rights reserved.</span>
+      <span>Built for DSA & Algorithm Engineering</span>
+    </div>
+  </div>
+</footer>
+
+<div id="toast-container" class="toast-container"></div>
+
+<div id="backend-engine-status" class="backend-status-float" title="System Engine Status">
+  <span class="status-dot"></span>
+  <span>Checking Engine...</span>
+</div>
+
+<script src="js/shared.js"></script>
+<script src="js/algorithms.js"></script>
+<script>
+// Animate stats bar counters on scroll
+document.addEventListener('DOMContentLoaded', () => {
+  const statsObs = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        const val = e.target.querySelector('[data-target]');
+        if (val && !val.dataset.counted) {
+          val.dataset.counted = '1';
+          animateCounter(val, parseInt(val.dataset.target), 1400, val.dataset.prefix || '', val.dataset.suffix || '');
+        }
+      }
+    });
+  }, { threshold: 0.5 });
+  document.querySelectorAll('.stats-bar-item').forEach(el => statsObs.observe(el));
+});
+</script>
+</body>
+</html>

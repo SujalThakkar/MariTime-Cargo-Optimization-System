@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Algorithms — Maritime Cargo Optimization System</title>
+  <meta name="description" content="Deep-dive into 0/1 Knapsack DP, Greedy, Dijkstra's, and Sorting algorithms with interactive visualizations, C code, and complexity analysis.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    .algo-card { scroll-margin-top: 80px; }
+    .step-badge {
+      display:inline-flex;align-items:center;justify-content:center;
+      width:26px;height:26px;border-radius:50%;background:var(--ocean);
+      color:#fff;font-size:0.72rem;font-weight:800;flex-shrink:0;
+    }
+    .pseudo-block {
+      background:#0d1b2e;border-radius:var(--radius-md);padding:20px;
+      font-family:'Courier New',monospace;font-size:0.8rem;line-height:1.85;
+      color:#94a3b8;border:1px solid rgba(14,165,233,0.15);overflow-x:auto;
+    }
+    .pseudo-kw{color:#7dd3fc;font-weight:700}
+    .pseudo-fn{color:#86efac}
+    .pseudo-cm{color:#475569;font-style:italic}
+    .pseudo-hi{color:#fbbf24}
+    .greedy-step-row { padding:10px 14px;border-radius:8px;font-size:0.8125rem;font-weight:500;margin-bottom:6px;display:flex;align-items:center;gap:10px; }
+    .greedy-step-sel { background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.2); }
+    .greedy-step-skip { background:rgba(239,68,68,0.05);border:1px solid rgba(239,68,68,0.12); }
+    .dijk-tbl td,.dijk-tbl th{padding:9px 12px;border:1px solid var(--border);font-size:0.78rem;text-align:center;white-space:nowrap;}
+    .dijk-tbl th{background:var(--bg-primary);font-weight:700;font-size:0.7rem;text-transform:uppercase;letter-spacing:.04em;color:var(--text-muted);}
+    .dijk-tbl td.current{background:rgba(14,165,233,0.12);font-weight:700;color:var(--ocean);}
+    .dijk-tbl td.settled{background:rgba(16,185,129,0.08);color:#059669;}
+    .dijk-tbl td.updated{background:rgba(245,158,11,0.1);color:var(--amber-dark);}
+    .sort-criteria-btn{padding:7px 16px;border-radius:var(--radius-sm);font-size:0.8125rem;font-weight:600;border:1.5px solid var(--border);background:var(--bg-secondary);color:var(--text-secondary);cursor:pointer;transition:all .2s;}
+    .sort-criteria-btn.active{background:var(--ocean);color:#fff;border-color:var(--ocean);}
+    .sort-criteria-btn:hover:not(.active){border-color:var(--ocean);color:var(--ocean);}
+    .complexity-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:16px;}
+    .complexity-item{background:var(--bg-primary);border:1px solid var(--border);border-radius:var(--radius-md);padding:14px 16px;}
+    .complexity-label{font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted);margin-bottom:6px;}
+    .complexity-val{font-family:'Courier New',monospace;font-size:1rem;font-weight:700;color:var(--ocean);}
+    .tab-bar{display:flex;border-bottom:1px solid var(--border);margin-bottom:20px;}
+    .tab-btn{padding:10px 18px;font-size:0.875rem;font-weight:600;border:none;background:none;cursor:pointer;color:var(--text-muted);border-bottom:2px solid transparent;transition:all .2s;}
+    .tab-btn.active{color:var(--ocean);border-bottom-color:var(--ocean);}
+    .tab-btn:hover:not(.active){color:var(--text-primary);}
+    .compare-row-best td{background:rgba(14,165,233,0.06);font-weight:600;}
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="index.html" class="nav-brand">
+      <div class="brand-icon">⚓</div>
+      <span>Maritime<span style="color:var(--ocean)">OS</span></span>
+    </a>
+    <ul class="nav-links">
+      <li><a href="index.html"      class="nav-link">Home</a></li>
+      <li><a href="simulator.html"  class="nav-link">Simulator</a></li>
+      <li><a href="routes.html"     class="nav-link">Route Planner</a></li>
+      <li><a href="algorithms.html" class="nav-link">Algorithms</a></li>
+    </ul>
+    <div class="nav-actions">
+      <button class="theme-btn theme-toggle" title="Toggle theme"><span class="theme-icon">🌙</span></button>
+    </div>
+    <button class="hamburger" id="hamburger" aria-label="Toggle menu" aria-expanded="false">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+</nav>
+<div class="mobile-menu" id="mobile-menu">
+  <a href="index.html"      class="mobile-nav-link">🏠 Home</a>
+  <a href="simulator.html"  class="mobile-nav-link">⚙️ Simulator</a>
+  <a href="routes.html"     class="mobile-nav-link">🗺️ Route Planner</a>
+  <a href="algorithms.html" class="mobile-nav-link">🔬 Algorithms</a>
+</div>
+
+<!-- PAGE HEADER -->
+<div class="page-header">
+  <div class="container page-header-content">
+    <span class="section-label" style="color:var(--ocean-light)">Deep Dive</span>
+    <h1 class="page-header-title">🔬 Algorithm Visualizer</h1>
+    <p class="page-header-desc">Interactive step-by-step visualizations of all four algorithms powering the system — with C source code, complexity analysis, and live demos.</p>
+    <div class="page-header-badges">
+      <span class="page-header-badge">0/1 Knapsack DP</span>
+      <span class="page-header-badge">Greedy Selection</span>
+      <span class="page-header-badge">Dijkstra's Path</span>
+      <span class="page-header-badge">Sorting Methods</span>
+    </div>
+  </div>
+</div>
+
+<!-- STICKY JUMP NAV -->
+<div style="position:sticky;top:64px;z-index:50;background:var(--bg-nav);backdrop-filter:blur(12px);border-bottom:1px solid var(--border)">
+  <div class="container" style="display:flex;gap:4px;padding-top:10px;padding-bottom:10px;overflow-x:auto">
+    <a href="#knapsack"  class="sort-criteria-btn" style="white-space:nowrap">🎒 Knapsack DP</a>
+    <a href="#greedy"    class="sort-criteria-btn" style="white-space:nowrap">⚡ Greedy</a>
+    <a href="#dijkstra"  class="sort-criteria-btn" style="white-space:nowrap">🗺️ Dijkstra's</a>
+    <a href="#sorting"   class="sort-criteria-btn" style="white-space:nowrap">📊 Sorting</a>
+  </div>
+</div>
+
+<main style="padding:40px 0 80px">
+<div class="container" style="display:flex;flex-direction:column;gap:32px">
+
+<!-- ================================================================
+     SECTION 1: 0/1 KNAPSACK
+================================================================ -->
+<section id="knapsack" class="card algo-card reveal" style="border-top:4px solid var(--ocean)">
+  <div class="algo-header">
+    <div style="display:flex;align-items:flex-start;gap:14px;flex:1">
+      <div class="algo-icon icon-ocean" style="font-size:26px">🎒</div>
+      <div>
+        <h2 style="font-size:1.25rem;font-weight:800;margin-bottom:6px">0/1 Knapsack (Dynamic Programming)</h2>
+        <p style="font-size:0.875rem;color:var(--text-muted)">Optimal cargo selection under weight constraint</p>
+      </div>
+    </div>
+    <div class="algo-complexities">
+      <span class="complexity-badge">Time: O(n·W)</span>
+      <span class="complexity-badge">Space: O(n·W)</span>
+    </div>
+  </div>
+
+  <p class="algo-desc">
+    The <strong>0/1 Knapsack</strong> algorithm uses <em>bottom-up dynamic programming</em> to find the cargo combination
+    that maximizes profit while staying within the ship's weight capacity. Each item is either fully included ("1") or excluded ("0") — no fractions.
+    A 2D table <code style="background:var(--bg-primary);padding:2px 6px;border-radius:4px;font-size:0.8rem">dp[i][w]</code>
+    stores the maximum profit achievable using the first <em>i</em> items with capacity <em>w</em>.
+  </p>
+
+  <!-- How it works steps -->
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px">
+    <div style="background:var(--bg-primary);border-radius:10px;padding:16px;border:1px solid var(--border)">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><span class="step-badge">1</span><strong style="font-size:0.875rem">Build DP Table</strong></div>
+      <p style="font-size:0.78rem;color:var(--text-secondary);line-height:1.6">Fill dp[i][w]: for each item, decide include or exclude to maximize profit at each capacity.</p>
+    </div>
+    <div style="background:var(--bg-primary);border-radius:10px;padding:16px;border:1px solid var(--border)">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><span class="step-badge">2</span><strong style="font-size:0.875rem">Recurrence</strong></div>
+      <p style="font-size:0.78rem;color:var(--text-secondary);line-height:1.6">dp[i][w] = max(dp[i-1][w], dp[i-1][w−wᵢ] + pᵢ) if wᵢ ≤ w, else dp[i-1][w].</p>
+    </div>
+    <div style="background:var(--bg-primary);border-radius:10px;padding:16px;border:1px solid var(--border)">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><span class="step-badge">3</span><strong style="font-size:0.875rem">Backtrack</strong></div>
+      <p style="font-size:0.78rem;color:var(--text-secondary);line-height:1.6">Trace back from dp[n][W] to find which items were selected in the optimal solution.</p>
+    </div>
+  </div>
+
+  <!-- DP Table Visualization -->
+  <div style="background:var(--bg-primary);border-radius:var(--radius-md);padding:20px;border:1px solid var(--border);margin-bottom:16px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:10px">
+      <h3 style="font-size:0.9rem;font-weight:700;display:flex;align-items:center;gap:8px">
+        📐 Live DP Table Visualization
+        <span style="font-size:0.72rem;font-weight:500;color:var(--text-muted)">(4 demo items, capacity=10)</span>
+      </h3>
+      <div style="display:flex;gap:10px;font-size:0.72rem;flex-wrap:wrap">
+        <span style="display:flex;align-items:center;gap:5px"><span style="width:12px;height:12px;background:rgba(14,165,233,0.15);border-radius:3px;display:inline-block"></span>Current row</span>
+        <span style="display:flex;align-items:center;gap:5px"><span style="width:12px;height:12px;background:rgba(245,158,11,0.15);border-radius:3px;display:inline-block"></span>Selected</span>
+      </div>
+    </div>
+    <div class="dp-table-wrap" id="dp-table-container"></div>
+    <div style="margin-top:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+      <button class="btn btn-sm btn-primary" onclick="dpPrevStep()">← Prev</button>
+      <button class="btn btn-sm btn-primary" onclick="dpNextStep()">Next →</button>
+      <span class="step-counter" id="dp-step-info">Step 0 / 0</span>
+      <button class="btn btn-sm btn-secondary" onclick="dpReset()">↺ Reset</button>
+    </div>
+    <div id="dp-step-desc" style="margin-top:12px;font-size:0.8125rem;color:var(--text-secondary);line-height:1.6;padding:10px 14px;background:rgba(14,165,233,0.05);border-radius:8px;border-left:3px solid var(--ocean);min-height:40px"></div>
+  </div>
+
+  <div style="margin-bottom:4px">
+    <div class="complexity-grid">
+      <div class="complexity-item"><div class="complexity-label">Time Complexity</div><div class="complexity-val">O(n · W)</div></div>
+      <div class="complexity-item"><div class="complexity-label">Space Complexity</div><div class="complexity-val">O(n · W)</div></div>
+      <div class="complexity-item"><div class="complexity-label">Optimality</div><div class="complexity-val" style="color:var(--green)">Guaranteed ✓</div></div>
+      <div class="complexity-item"><div class="complexity-label">Best Use Case</div><div class="complexity-val" style="color:var(--amber);font-size:0.875rem">n,W ≤ 10,000</div></div>
+    </div>
+  </div>
+
+  <!-- C Code collapsible -->
+  <button class="collapsible-btn" onclick="toggleCollapse('knapsack-code',this)">
+    <span>📋</span> View C Implementation
+  </button>
+  <div class="collapsible-content" id="knapsack-code">
+    <div class="code-block">
+      <pre><span class="cm">/* 0/1 Knapsack — Dynamic Programming (Bottom-Up) */</span>
+<span class="cm">/* Time: O(n*W)  Space: O(n*W)                   */</span>
+
+<span class="tp">#include</span> <span class="str">&lt;stdio.h&gt;</span>
+<span class="tp">#include</span> <span class="str">&lt;stdlib.h&gt;</span>
+
+<span class="tp">#define</span> MAX_ITEMS  <span class="num">50</span>
+<span class="tp">#define</span> MAX_CAP    <span class="num">1000</span>
+
+<span class="kw">typedef struct</span> {
+    <span class="tp">char</span>  name[<span class="num">32</span>];
+    <span class="tp">int</span>   weight;
+    <span class="tp">int</span>   profit;
+} <span class="tp">Item</span>;
+
+<span class="tp">int</span> dp[MAX_ITEMS + <span class="num">1</span>][MAX_CAP + <span class="num">1</span>];
+
+<span class="tp">int</span> <span class="fn">max</span>(<span class="tp">int</span> a, <span class="tp">int</span> b) { <span class="kw">return</span> a > b ? a : b; }
+
+<span class="tp">int</span> <span class="fn">knapsack</span>(<span class="tp">Item</span>* items, <span class="tp">int</span> n, <span class="tp">int</span> W) {
+    <span class="cm">/* Build DP table */</span>
+    <span class="kw">for</span> (<span class="tp">int</span> i = <span class="num">0</span>; i &lt;= n; i++) {
+        <span class="kw">for</span> (<span class="tp">int</span> w = <span class="num">0</span>; w &lt;= W; w++) {
+            <span class="kw">if</span> (i == <span class="num">0</span> || w == <span class="num">0</span>) {
+                dp[i][w] = <span class="num">0</span>;
+            } <span class="kw">else if</span> (items[i-<span class="num">1</span>].weight &lt;= w) {
+                dp[i][w] = <span class="fn">max</span>(
+                    dp[i-<span class="num">1</span>][w],
+                    dp[i-<span class="num">1</span>][w - items[i-<span class="num">1</span>].weight] + items[i-<span class="num">1</span>].profit
+                );
+            } <span class="kw">else</span> {
+                dp[i][w] = dp[i-<span class="num">1</span>][w];
+            }
+        }
+    }
+
+    <span class="cm">/* Backtrack to find selected items */</span>
+    <span class="tp">int</span> w = W;
+    <span class="kw">for</span> (<span class="tp">int</span> i = n; i &gt;= <span class="num">1</span>; i--) {
+        <span class="kw">if</span> (dp[i][w] != dp[i-<span class="num">1</span>][w]) {
+            <span class="fn">printf</span>(<span class="str">"Selected: %s (%dkg, $%d)\n"</span>,
+                    items[i-<span class="num">1</span>].name, items[i-<span class="num">1</span>].weight, items[i-<span class="num">1</span>].profit);
+            w -= items[i-<span class="num">1</span>].weight;
+        }
+    }
+    <span class="kw">return</span> dp[n][W]; <span class="cm">/* max profit */</span>
+}</pre>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================
+     SECTION 2: GREEDY
+================================================================ -->
+<section id="greedy" class="card algo-card reveal reveal-d1" style="border-top:4px solid var(--amber)">
+  <div class="algo-header">
+    <div style="display:flex;align-items:flex-start;gap:14px;flex:1">
+      <div class="algo-icon icon-amber" style="font-size:26px">⚡</div>
+      <div>
+        <h2 style="font-size:1.25rem;font-weight:800;margin-bottom:6px">Greedy Algorithm</h2>
+        <p style="font-size:0.875rem;color:var(--text-muted)">Fast heuristic selection by profit/weight ratio</p>
+      </div>
+    </div>
+    <div class="algo-complexities">
+      <span class="complexity-badge">Time: O(n log n)</span>
+      <span class="complexity-badge">Space: O(n)</span>
+    </div>
+  </div>
+
+  <p class="algo-desc">
+    The <strong>Greedy Algorithm</strong> sorts all cargo items by their <em>profit-per-kilogram ratio</em> in descending order,
+    then iterates through the sorted list, greedily including each item as long as it fits within the remaining capacity.
+    It's extremely fast but does <strong>not guarantee the global optimum</strong> — demonstrating exactly why DP is needed.
+  </p>
+
+  <!-- Live Greedy Visualization -->
+  <div style="background:var(--bg-primary);border-radius:var(--radius-md);padding:20px;border:1px solid var(--border);margin-bottom:16px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:10px">
+      <h3 style="font-size:0.9rem;font-weight:700">⚡ Greedy Selection Steps (Capacity: 600 kg)</h3>
+      <button class="btn btn-sm btn-secondary" onclick="renderGreedy()">↺ Re-run</button>
+    </div>
+    <div id="greedy-steps-container"></div>
+    <div id="greedy-summary" style="margin-top:16px;padding:14px 18px;border-radius:10px;background:rgba(245,158,11,0.06);border:1px solid rgba(245,158,11,0.2)"></div>
+  </div>
+
+  <!-- DP vs Greedy Comparison Chart -->
+  <div style="margin-bottom:16px">
+    <h3 style="font-size:0.9rem;font-weight:700;margin-bottom:14px;display:flex;align-items:center;gap:8px">
+      📊 DP vs Greedy — Profit Comparison (600 kg capacity)
+    </h3>
+    <canvas id="greedy-chart" height="160"></canvas>
+  </div>
+
+  <div class="complexity-grid">
+    <div class="complexity-item"><div class="complexity-label">Time Complexity</div><div class="complexity-val">O(n log n)</div></div>
+    <div class="complexity-item"><div class="complexity-label">Space Complexity</div><div class="complexity-val">O(n)</div></div>
+    <div class="complexity-item"><div class="complexity-label">Optimality</div><div class="complexity-val" style="color:#ef4444">Not Guaranteed ✗</div></div>
+    <div class="complexity-item"><div class="complexity-label">Best Use Case</div><div class="complexity-val" style="color:var(--amber);font-size:0.875rem">Speed > Accuracy</div></div>
+  </div>
+
+  <!-- C Code -->
+  <button class="collapsible-btn" onclick="toggleCollapse('greedy-code',this)" style="border-color:rgba(245,158,11,0.3);color:var(--amber);background:rgba(245,158,11,0.06)">
+    <span>📋</span> View C Implementation
+  </button>
+  <div class="collapsible-content" id="greedy-code">
+    <div class="code-block">
+      <pre><span class="cm">/* Greedy Cargo Selection by Profit/Weight Ratio */</span>
+<span class="cm">/* Time: O(n log n)  Space: O(n)                 */</span>
+
+<span class="tp">#include</span> <span class="str">&lt;stdio.h&gt;</span>
+<span class="tp">#include</span> <span class="str">&lt;stdlib.h&gt;</span>
+
+<span class="kw">typedef struct</span> {
+    <span class="tp">char</span>   name[<span class="num">32</span>];
+    <span class="tp">int</span>    weight;
+    <span class="tp">int</span>    profit;
+    <span class="tp">double</span> ratio;   <span class="cm">/* profit / weight */</span>
+} <span class="tp">Item</span>;
+
+<span class="cm">/* Comparator: sort by ratio descending */</span>
+<span class="tp">int</span> <span class="fn">cmp_ratio</span>(<span class="kw">const</span> <span class="tp">void</span>* a, <span class="kw">const</span> <span class="tp">void</span>* b) {
+    <span class="tp">double</span> diff = ((<span class="tp">Item</span>*)b)->ratio - ((<span class="tp">Item</span>*)a)->ratio;
+    <span class="kw">return</span> (diff > <span class="num">0</span>) ? <span class="num">1</span> : (diff &lt; <span class="num">0</span>) ? -<span class="num">1</span> : <span class="num">0</span>;
+}
+
+<span class="tp">int</span> <span class="fn">greedy_knapsack</span>(<span class="tp">Item</span>* items, <span class="tp">int</span> n, <span class="tp">int</span> W) {
+    <span class="cm">/* Precompute ratios */</span>
+    <span class="kw">for</span> (<span class="tp">int</span> i = <span class="num">0</span>; i &lt; n; i++)
+        items[i].ratio = (<span class="tp">double</span>)items[i].profit / items[i].weight;
+
+    <span class="cm">/* Sort by ratio descending (Quick Sort) */</span>
+    <span class="fn">qsort</span>(items, n, <span class="kw">sizeof</span>(<span class="tp">Item</span>), cmp_ratio);
+
+    <span class="tp">int</span> totalWeight = <span class="num">0</span>, totalProfit = <span class="num">0</span>;
+
+    <span class="kw">for</span> (<span class="tp">int</span> i = <span class="num">0</span>; i &lt; n; i++) {
+        <span class="kw">if</span> (totalWeight + items[i].weight &lt;= W) {
+            totalWeight += items[i].weight;
+            totalProfit += items[i].profit;
+            <span class="fn">printf</span>(<span class="str">"✓ Select: %s (ratio=%.2f)\n"</span>,
+                    items[i].name, items[i].ratio);
+        } <span class="kw">else</span> {
+            <span class="fn">printf</span>(<span class="str">"✗ Skip:   %s (does not fit)\n"</span>, items[i].name);
+        }
+    }
+    <span class="kw">return</span> totalProfit;
+}</pre>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================
+     SECTION 3: DIJKSTRA'S
+================================================================ -->
+<section id="dijkstra" class="card algo-card reveal" style="border-top:4px solid var(--green)">
+  <div class="algo-header">
+    <div style="display:flex;align-items:flex-start;gap:14px;flex:1">
+      <div class="algo-icon icon-green" style="font-size:26px">🗺️</div>
+      <div>
+        <h2 style="font-size:1.25rem;font-weight:800;margin-bottom:6px">Dijkstra's Shortest Path</h2>
+        <p style="font-size:0.875rem;color:var(--text-muted)">Optimal route finding on the port network graph</p>
+      </div>
+    </div>
+    <div class="algo-complexities">
+      <span class="complexity-badge">Time: O((V+E) log V)</span>
+      <span class="complexity-badge">Space: O(V)</span>
+    </div>
+  </div>
+
+  <p class="algo-desc">
+    <strong>Dijkstra's algorithm</strong> finds the shortest path between any two ports in the weighted graph.
+    Starting from the source, it maintains a priority queue of distances, always expanding the nearest unvisited node.
+    This guarantees the <em>globally shortest path</em> as long as all edge weights are non-negative.
+    Our implementation simultaneously tracks <strong>distance and cost</strong> to give a complete route analysis.
+  </p>
+
+  <!-- Step-by-step Dijkstra -->
+  <div style="background:var(--bg-primary);border-radius:var(--radius-md);padding:20px;border:1px solid var(--border);margin-bottom:16px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:10px">
+      <h3 style="font-size:0.9rem;font-weight:700">🔢 Step-by-Step Execution</h3>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <div class="form-group" style="flex-direction:row;align-items:center;gap:8px;margin:0">
+          <label class="form-label" style="white-space:nowrap;margin:0">From:</label>
+          <select class="form-select" id="dijk-src" style="width:auto;font-size:0.8rem;padding:6px 10px">
+            <option value="Mumbai" selected>Mumbai</option>
+            <option value="Dubai">Dubai</option>
+            <option value="Singapore">Singapore</option>
+            <option value="Rotterdam">Rotterdam</option>
+            <option value="New York">New York</option>
+            <option value="Shanghai">Shanghai</option>
+          </select>
+        </div>
+        <div class="form-group" style="flex-direction:row;align-items:center;gap:8px;margin:0">
+          <label class="form-label" style="white-space:nowrap;margin:0">To:</label>
+          <select class="form-select" id="dijk-dst" style="width:auto;font-size:0.8rem;padding:6px 10px">
+            <option value="Mumbai">Mumbai</option>
+            <option value="Dubai">Dubai</option>
+            <option value="Singapore">Singapore</option>
+            <option value="Rotterdam">Rotterdam</option>
+            <option value="New York" selected>New York</option>
+            <option value="Shanghai">Shanghai</option>
+          </select>
+        </div>
+        <button class="btn btn-sm btn-primary" onclick="runDijkstraDemo()">▶ Run</button>
+      </div>
+    </div>
+
+    <!-- Step controls -->
+    <div class="step-controls">
+      <button class="btn btn-sm btn-secondary" id="dijk-prev" onclick="dijkStep(-1)">← Prev</button>
+      <button class="btn btn-sm btn-secondary" id="dijk-next" onclick="dijkStep(1)">Next →</button>
+      <span class="step-counter" id="dijk-step-counter">Step 0 / 0</span>
+      <button class="btn btn-sm btn-secondary" onclick="runDijkstraDemo()">↺ Restart</button>
+    </div>
+
+    <div style="overflow-x:auto;border-radius:var(--radius-md);border:1px solid var(--border)">
+      <table class="dijk-tbl" id="dijk-step-table" style="width:100%;border-collapse:collapse">
+        <thead id="dijk-thead"></thead>
+        <tbody id="dijk-tbody"></tbody>
+      </table>
+    </div>
+    <div id="dijk-step-desc" style="margin-top:12px;font-size:0.8125rem;color:var(--text-secondary);padding:10px 14px;background:rgba(16,185,129,0.05);border-radius:8px;border-left:3px solid var(--green);min-height:40px;line-height:1.6"></div>
+    <div id="dijk-result-banner" style="display:none;margin-top:12px;padding:14px 18px;border-radius:10px;background:rgba(14,165,233,0.06);border:1px solid rgba(14,165,233,0.2)"></div>
+  </div>
+
+  <div class="complexity-grid">
+    <div class="complexity-item"><div class="complexity-label">Time Complexity</div><div class="complexity-val">O((V+E) log V)</div></div>
+    <div class="complexity-item"><div class="complexity-label">Space Complexity</div><div class="complexity-val">O(V + E)</div></div>
+    <div class="complexity-item"><div class="complexity-label">Graph Type</div><div class="complexity-val" style="color:var(--green);font-size:0.875rem">Weighted, Undirected</div></div>
+    <div class="complexity-item"><div class="complexity-label">Constraint</div><div class="complexity-val" style="color:var(--amber);font-size:0.875rem">Non-negative weights</div></div>
+  </div>
+
+  <button class="collapsible-btn" onclick="toggleCollapse('dijk-code',this)" style="border-color:rgba(16,185,129,0.3);color:#059669;background:rgba(16,185,129,0.06)">
+    <span>📋</span> View C Implementation
+  </button>
+  <div class="collapsible-content" id="dijk-code">
+    <div class="code-block">
+      <pre><span class="cm">/* Dijkstra's Shortest Path — Port Route Finder    */</span>
+<span class="cm">/* Time: O((V+E) log V)  V=ports, E=sea lanes     */</span>
+
+<span class="tp">#include</span> <span class="str">&lt;stdio.h&gt;</span>
+<span class="tp">#include</span> <span class="str">&lt;limits.h&gt;</span>
+<span class="tp">#include</span> <span class="str">&lt;stdbool.h&gt;</span>
+
+<span class="tp">#define</span> PORTS  <span class="num">6</span>
+<span class="tp">#define</span> INF    <span class="num">INT_MAX</span>
+
+<span class="kw">typedef struct</span> {
+    <span class="tp">int</span> distance;
+    <span class="tp">int</span> cost;
+} <span class="tp">Edge</span>;
+
+<span class="cm">/* Find unvisited node with minimum distance */</span>
+<span class="tp">int</span> <span class="fn">minDist</span>(<span class="tp">int</span>* dist, <span class="tp">bool</span>* visited) {
+    <span class="tp">int</span> min = INF, idx = -<span class="num">1</span>;
+    <span class="kw">for</span> (<span class="tp">int</span> v = <span class="num">0</span>; v &lt; PORTS; v++)
+        <span class="kw">if</span> (!visited[v] &amp;&amp; dist[v] &lt; min)
+            min = dist[v], idx = v;
+    <span class="kw">return</span> idx;
+}
+
+<span class="tp">void</span> <span class="fn">dijkstra</span>(<span class="tp">int</span> graph[][PORTS], <span class="tp">int</span> src) {
+    <span class="tp">int</span>  dist[PORTS], prev[PORTS];
+    <span class="tp">bool</span> visited[PORTS];
+
+    <span class="kw">for</span> (<span class="tp">int</span> i = <span class="num">0</span>; i &lt; PORTS; i++) {
+        dist[i] = INF; visited[i] = <span class="kw">false</span>; prev[i] = -<span class="num">1</span>;
+    }
+    dist[src] = <span class="num">0</span>;
+
+    <span class="kw">for</span> (<span class="tp">int</span> count = <span class="num">0</span>; count &lt; PORTS - <span class="num">1</span>; count++) {
+        <span class="tp">int</span> u = <span class="fn">minDist</span>(dist, visited);
+        <span class="kw">if</span> (u == -<span class="num">1</span>) <span class="kw">break</span>;
+        visited[u] = <span class="kw">true</span>;
+
+        <span class="kw">for</span> (<span class="tp">int</span> v = <span class="num">0</span>; v &lt; PORTS; v++) {
+            <span class="kw">if</span> (!visited[v] &amp;&amp; graph[u][v] &amp;&amp;
+                dist[u] != INF &amp;&amp;
+                dist[u] + graph[u][v] &lt; dist[v]) {
+                dist[v] = dist[u] + graph[u][v];
+                prev[v] = u;
+            }
+        }
+    }
+
+    <span class="cm">/* Print shortest distances */</span>
+    <span class="kw">for</span> (<span class="tp">int</span> i = <span class="num">0</span>; i &lt; PORTS; i++)
+        <span class="fn">printf</span>(<span class="str">"Port %d → dist = %d km\n"</span>, i, dist[i]);
+}</pre>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================
+     SECTION 4: SORTING
+================================================================ -->
+<section id="sorting" class="card algo-card reveal reveal-d1" style="border-top:4px solid var(--purple)">
+  <div class="algo-header">
+    <div style="display:flex;align-items:flex-start;gap:14px;flex:1">
+      <div class="algo-icon" style="background:rgba(139,92,246,0.1);font-size:26px">📊</div>
+      <div>
+        <h2 style="font-size:1.25rem;font-weight:800;margin-bottom:6px">Sorting Algorithms</h2>
+        <p style="font-size:0.875rem;color:var(--text-muted)">Multi-criteria cargo ordering for efficient processing</p>
+      </div>
+    </div>
+    <div class="algo-complexities">
+      <span class="complexity-badge">QuickSort: O(n log n)</span>
+      <span class="complexity-badge">BubbleSort: O(n²)</span>
+    </div>
+  </div>
+
+  <p class="algo-desc">
+    Sorting is the <strong>preprocessing backbone</strong> of this system. Cargo sorted by profit/weight ratio feeds directly
+    into the Greedy algorithm. Results are sorted by profit for display. Multi-criteria sorting (profit, weight, priority, ratio)
+    gives users flexible analysis views. The C backend uses <code style="background:var(--bg-primary);padding:2px 6px;border-radius:4px;font-size:0.8rem">qsort()</code> for production performance.
+  </p>
+
+  <!-- Live Sort Demo -->
+  <div style="background:var(--bg-primary);border-radius:var(--radius-md);padding:20px;border:1px solid var(--border);margin-bottom:16px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:10px">
+      <h3 style="font-size:0.9rem;font-weight:700">🔃 Interactive Sort Demo</h3>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="sort-criteria-btn" id="sort-btn-ratio"    onclick="setSortCriteria('ratio')"   >$/kg Ratio</button>
+        <button class="sort-criteria-btn" id="sort-btn-profit"   onclick="setSortCriteria('profit')"  >Profit</button>
+        <button class="sort-criteria-btn" id="sort-btn-weight"   onclick="setSortCriteria('weight')"  >Weight</button>
+        <button class="sort-criteria-btn" id="sort-btn-priority" onclick="setSortCriteria('priority')">Priority</button>
+      </div>
+    </div>
+    <div class="table-container" style="border:none">
+      <table class="table" id="sort-demo-table">
+        <thead>
+          <tr>
+            <th>Rank</th><th>Name</th><th>Weight</th><th>Profit</th><th>$/kg Ratio</th><th>Priority</th><th>Port</th>
+          </tr>
+        </thead>
+        <tbody id="sort-tbody"></tbody>
+      </table>
+    </div>
+    <div id="sort-desc" style="margin-top:12px;font-size:0.8125rem;color:var(--text-secondary);padding:10px 14px;background:rgba(139,92,246,0.05);border-radius:8px;border-left:3px solid var(--purple);line-height:1.6"></div>
+  </div>
+
+  <!-- Sort Comparison Table -->
+  <div style="margin-bottom:16px">
+    <h3 style="font-size:0.9rem;font-weight:700;margin-bottom:14px">📋 Sorting Algorithm Comparison</h3>
+    <div class="table-container">
+      <table class="table">
+        <thead>
+          <tr><th>Algorithm</th><th>Best Case</th><th>Average Case</th><th>Worst Case</th><th>Space</th><th>Stable?</th><th>Use Case</th></tr>
+        </thead>
+        <tbody>
+          <tr class="compare-row-best">
+            <td><strong>Quick Sort</strong> ⭐</td>
+            <td style="color:var(--green);font-weight:600">O(n log n)</td>
+            <td style="color:var(--green);font-weight:600">O(n log n)</td>
+            <td style="color:var(--amber);font-weight:600">O(n²)</td>
+            <td>O(log n)</td>
+            <td><span class="badge badge-red">No</span></td>
+            <td style="font-size:0.78rem">Production cargo sort</td>
+          </tr>
+          <tr>
+            <td><strong>Merge Sort</strong></td>
+            <td style="color:var(--green)">O(n log n)</td>
+            <td style="color:var(--green)">O(n log n)</td>
+            <td style="color:var(--green)">O(n log n)</td>
+            <td>O(n)</td>
+            <td><span class="badge badge-green">Yes</span></td>
+            <td style="font-size:0.78rem">Stable sort needed</td>
+          </tr>
+          <tr>
+            <td><strong>Bubble Sort</strong></td>
+            <td style="color:var(--green)">O(n)</td>
+            <td style="color:var(--red)">O(n²)</td>
+            <td style="color:var(--red)">O(n²)</td>
+            <td>O(1)</td>
+            <td><span class="badge badge-green">Yes</span></td>
+            <td style="font-size:0.78rem">Teaching / small n</td>
+          </tr>
+          <tr>
+            <td><strong>Insertion Sort</strong></td>
+            <td style="color:var(--green)">O(n)</td>
+            <td style="color:var(--red)">O(n²)</td>
+            <td style="color:var(--red)">O(n²)</td>
+            <td>O(1)</td>
+            <td><span class="badge badge-green">Yes</span></td>
+            <td style="font-size:0.78rem">Nearly sorted data</td>
+          </tr>
+          <tr>
+            <td><strong>Heap Sort</strong></td>
+            <td style="color:var(--green)">O(n log n)</td>
+            <td style="color:var(--green)">O(n log n)</td>
+            <td style="color:var(--green)">O(n log n)</td>
+            <td>O(1)</td>
+            <td><span class="badge badge-red">No</span></td>
+            <td style="font-size:0.78rem">Guaranteed worst case</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="complexity-grid">
+    <div class="complexity-item"><div class="complexity-label">System Uses</div><div class="complexity-val" style="font-size:0.875rem">qsort (Quick Sort)</div></div>
+    <div class="complexity-item"><div class="complexity-label">Average Complexity</div><div class="complexity-val">O(n log n)</div></div>
+    <div class="complexity-item"><div class="complexity-label">Sort Key</div><div class="complexity-val" style="font-size:0.875rem">profit / weight</div></div>
+    <div class="complexity-item"><div class="complexity-label">Criteria Count</div><div class="complexity-val">4</div></div>
+  </div>
+
+  <button class="collapsible-btn" onclick="toggleCollapse('sort-code',this)" style="border-color:rgba(139,92,246,0.3);color:#7c3aed;background:rgba(139,92,246,0.06)">
+    <span>📋</span> View C Implementation
+  </button>
+  <div class="collapsible-content" id="sort-code">
+    <div class="code-block">
+      <pre><span class="cm">/* Cargo Sorting — Multiple Criteria               */</span>
+<span class="cm">/* Uses qsort (Quick Sort) from stdlib.h           */</span>
+
+<span class="tp">#include</span> <span class="str">&lt;stdio.h&gt;</span>
+<span class="tp">#include</span> <span class="str">&lt;stdlib.h&gt;</span>
+<span class="tp">#include</span> <span class="str">&lt;string.h&gt;</span>
+
+<span class="kw">typedef enum</span> { BY_RATIO, BY_PROFIT, BY_WEIGHT, BY_PRIORITY } SortCriteria;
+<span class="kw">typedef struct</span> { <span class="tp">char</span> name[<span class="num">32</span>]; <span class="tp">int</span> weight, profit, priority; <span class="tp">double</span> ratio; } <span class="tp">Item</span>;
+
+<span class="kw">static</span> SortCriteria g_criteria;
+
+<span class="tp">int</span> <span class="fn">item_cmp</span>(<span class="kw">const</span> <span class="tp">void</span>* a, <span class="kw">const</span> <span class="tp">void</span>* b) {
+    <span class="kw">const</span> <span class="tp">Item</span>* ia = (<span class="kw">const</span> <span class="tp">Item</span>*)a;
+    <span class="kw">const</span> <span class="tp">Item</span>* ib = (<span class="kw">const</span> <span class="tp">Item</span>*)b;
+    <span class="kw">switch</span> (g_criteria) {
+        <span class="kw">case</span> BY_RATIO:    <span class="kw">return</span> (ib->ratio > ia->ratio) ? <span class="num">1</span> : -<span class="num">1</span>;
+        <span class="kw">case</span> BY_PROFIT:   <span class="kw">return</span> ib->profit - ia->profit;
+        <span class="kw">case</span> BY_WEIGHT:   <span class="kw">return</span> ia->weight - ib->weight;
+        <span class="kw">case</span> BY_PRIORITY: <span class="kw">return</span> ib->priority - ia->priority;
+        <span class="kw">default</span>:          <span class="kw">return</span> <span class="num">0</span>;
+    }
+}
+
+<span class="tp">void</span> <span class="fn">sort_cargo</span>(<span class="tp">Item</span>* items, <span class="tp">int</span> n, SortCriteria criteria) {
+    <span class="kw">for</span> (<span class="tp">int</span> i = <span class="num">0</span>; i &lt; n; i++)  <span class="cm">/* precompute ratio */</span>
+        items[i].ratio = (<span class="tp">double</span>)items[i].profit / items[i].weight;
+    g_criteria = criteria;
+    <span class="fn">qsort</span>(items, n, <span class="kw">sizeof</span>(<span class="tp">Item</span>), item_cmp);
+}
+
+<span class="cm">/* Bubble Sort (for teaching purposes) */</span>
+<span class="tp">void</span> <span class="fn">bubble_sort_by_profit</span>(<span class="tp">Item</span>* arr, <span class="tp">int</span> n) {
+    <span class="kw">for</span> (<span class="tp">int</span> i = <span class="num">0</span>; i &lt; n - <span class="num">1</span>; i++) {
+        <span class="kw">for</span> (<span class="tp">int</span> j = <span class="num">0</span>; j &lt; n - i - <span class="num">1</span>; j++) {
+            <span class="kw">if</span> (arr[j].profit &lt; arr[j+<span class="num">1</span>].profit) {
+                <span class="tp">Item</span> tmp = arr[j]; arr[j] = arr[j+<span class="num">1</span>]; arr[j+<span class="num">1</span>] = tmp;
+            }
+        }
+    }
+}</pre>
+    </div>
+  </div>
+</section>
+
+<!-- Algorithm Overview Cards (Summary) -->
+<section class="reveal" style="margin-top:8px">
+  <h2 style="font-size:1.125rem;font-weight:800;margin-bottom:20px;text-align:center">🏁 Algorithm Performance Summary</h2>
+  <div class="table-container">
+    <table class="table">
+      <thead>
+        <tr><th>Algorithm</th><th>Role</th><th>Time</th><th>Space</th><th>Global Optimum</th><th>Input</th><th>Output</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>0/1 Knapsack DP</strong></td>
+          <td>Cargo Selection</td>
+          <td><code>O(n·W)</code></td>
+          <td><code>O(n·W)</code></td>
+          <td><span class="badge badge-green">✓ Yes</span></td>
+          <td style="font-size:0.78rem">Items + capacity</td>
+          <td style="font-size:0.78rem">Max profit subset</td>
+        </tr>
+        <tr>
+          <td><strong>Greedy (ratio)</strong></td>
+          <td>Fast Selection</td>
+          <td><code>O(n log n)</code></td>
+          <td><code>O(n)</code></td>
+          <td><span class="badge badge-red">✗ No</span></td>
+          <td style="font-size:0.78rem">Items + capacity</td>
+          <td style="font-size:0.78rem">Heuristic subset</td>
+        </tr>
+        <tr>
+          <td><strong>Dijkstra's</strong></td>
+          <td>Route Planning</td>
+          <td><code>O((V+E) log V)</code></td>
+          <td><code>O(V)</code></td>
+          <td><span class="badge badge-green">✓ Yes</span></td>
+          <td style="font-size:0.78rem">Graph + src/dst</td>
+          <td style="font-size:0.78rem">Shortest path</td>
+        </tr>
+        <tr>
+          <td><strong>Sorting (qsort)</strong></td>
+          <td>Preprocessing</td>
+          <td><code>O(n log n)</code></td>
+          <td><code>O(log n)</code></td>
+          <td><span class="badge badge-ocean">N/A</span></td>
+          <td style="font-size:0.78rem">Cargo array</td>
+          <td style="font-size:0.78rem">Sorted array</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+</div><!-- /container -->
+</main>
+
+<!-- FOOTER -->
+<footer class="footer">
+  <div class="container">
+    <div class="footer-bottom" style="border-top:none;padding-top:0">
+      <span>© 2026 Maritime Cargo Optimization System</span>
+      <div style="display:flex;gap:16px">
+        <a href="simulator.html" style="color:rgba(255,255,255,0.45);font-size:0.8125rem">Simulator</a>
+        <a href="routes.html" style="color:rgba(255,255,255,0.45);font-size:0.8125rem">Route Planner</a>
+        <a href="index.html" style="color:rgba(255,255,255,0.45);font-size:0.8125rem">Home</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<div id="toast-container" class="toast-container"></div>
+
+<script src="js/shared.js"></script>
+<script src="js/algorithms.js"></script>
+<script>
+/* ==================== COLLAPSIBLE ==================== */
+function toggleCollapse(id, btn) {
+  const el = document.getElementById(id);
+  const isOpen = el.classList.toggle('open');
+  btn.innerHTML = `<span>📋</span> ${isOpen ? 'Hide' : 'View'} C Implementation`;
+}
+
+/* ==================== DP TABLE VISUALIZATION ==================== */
+// Demo items: 4 items, capacity 10 (easy to show)
+const DEMO_ITEMS = [
+  { name: 'Pharma',   weight: 2, profit: 6  },
+  { name: 'Electronics', weight: 3, profit: 5 },
+  { name: 'Auto Parts',  weight: 4, profit: 4 },
+  { name: 'Food',     weight: 5, profit: 7  }
+];
+const DEMO_CAP = 10;
+let dpSteps = [], dpCurrentStep = -1;
+
+function buildDPSteps() {
+  const n = DEMO_ITEMS.length;
+  const C = DEMO_CAP;
+  const dp = [];
+  for (let i = 0; i <= n; i++) dp.push(new Array(C + 1).fill(0));
+
+  dpSteps = [{ dp: dp.map(r => [...r]), i: 0, w: -1, desc: 'Initialized DP table. All values = 0 (base case: 0 items or 0 capacity).' }];
+
+  for (let i = 1; i <= n; i++) {
+    for (let w = 0; w <= C; w++) {
+      const item = DEMO_ITEMS[i - 1];
+      const prev = dp[i - 1][w];
+      if (item.weight <= w) {
+        const withItem = dp[i - 1][w - item.weight] + item.profit;
+        dp[i][w] = Math.max(prev, withItem);
+        const chose = withItem > prev;
+        dpSteps.push({
+          dp: dp.map(r => [...r]), i, w,
+          desc: `Item ${i} (${item.name}, ${item.weight}kg, $${item.profit}): capacity w=${w}. ` +
+            `Exclude=$${prev}, Include=$${withItem}. → Chose to <strong>${chose ? 'include' : 'exclude'}</strong>. dp[${i}][${w}]=$${dp[i][w]}`
+        });
+      } else {
+        dp[i][w] = prev;
+        dpSteps.push({
+          dp: dp.map(r => [...r]), i, w,
+          desc: `Item ${i} (${item.name}, ${item.weight}kg): too heavy for capacity w=${w}. Carry forward dp[${i-1}][${w}]=$${prev}.`
+        });
+      }
+    }
+  }
+  // Backtrack step
+  const selCells = new Set();
+  let tw = C;
+  for (let i = n; i >= 1; i--) {
+    if (dp[i][tw] !== dp[i-1][tw]) { selCells.add(`${i},${tw}`); tw -= DEMO_ITEMS[i-1].weight; }
+  }
+  dpSteps.push({
+    dp: dp.map(r => [...r]), i: -1, w: -1, selCells,
+    desc: `<strong>Backtracking complete!</strong> Optimal profit = $${dp[n][C]}. Selected items highlighted in amber.`
+  });
+  return dp;
+}
+
+function renderDPTable(stepIdx) {
+  if (dpSteps.length === 0) return;
+  const step = dpSteps[stepIdx];
+  const dp = step.dp;
+  const n = DEMO_ITEMS.length;
+  const C = DEMO_CAP;
+
+  const headers = ['Items \\ Cap', ...Array.from({length: C+1}, (_, i) => i)];
+  const cols = headers.map(h => `<col${h === 'Items \\ Cap' ? ' style="min-width:90px"' : ' style="min-width:42px"'}>`).join('');
+  let html = `<colgroup>${cols}</colgroup>`;
+  html += `<thead><tr>${headers.map(h => `<th>${h}</th>`).join('')}</tr></thead>`;
+  html += '<tbody>';
+
+  for (let i = 0; i <= n; i++) {
+    const rowLabel = i === 0 ? '(none)' : DEMO_ITEMS[i-1].name;
+    let cells = `<td style="font-weight:700;background:var(--bg-primary);white-space:nowrap">${rowLabel}</td>`;
+    for (let w = 0; w <= C; w++) {
+      let cls = '';
+      if (step.selCells && step.selCells.has(`${i},${w}`)) cls = 'sel';
+      else if (i === step.i && w === step.w) cls = 'hl';
+      else if (i === step.i && step.w >= 0) cls = '';
+      cells += `<td class="${cls}">${dp[i][w]}</td>`;
+    }
+    html += `<tr>${cells}</tr>`;
+  }
+  html += '</tbody>';
+  document.getElementById('dp-table-container').innerHTML = `<table class="dp-table" style="border-collapse:collapse">${html}</table>`;
+  document.getElementById('dp-step-info').textContent = `Step ${stepIdx + 1} / ${dpSteps.length}`;
+  document.getElementById('dp-step-desc').innerHTML = step.desc || '';
+}
+
+function dpNextStep() {
+  if (dpCurrentStep < dpSteps.length - 1) { dpCurrentStep++; renderDPTable(dpCurrentStep); }
+}
+function dpPrevStep() {
+  if (dpCurrentStep > 0) { dpCurrentStep--; renderDPTable(dpCurrentStep); }
+}
+function dpReset() {
+  dpCurrentStep = 0; renderDPTable(0);
+}
+
+/* ==================== GREEDY VISUALIZATION ==================== */
+function renderGreedy() {
+  const result = greedy(CARGO_ITEMS, 600);
+  const container = document.getElementById('greedy-steps-container');
+  container.innerHTML = result.steps.map((s, i) => {
+    const isSelected = s.action === 'selected';
+    const ratio = s.item.ratio.toFixed(2);
+    return `<div class="greedy-step-row ${isSelected ? 'greedy-step-sel' : 'greedy-step-skip'}">
+      <span style="font-size:14px">${isSelected ? '✅' : '❌'}</span>
+      <span style="width:20px;font-weight:700;color:var(--text-muted);font-size:0.75rem">#${i+1}</span>
+      <span style="flex:1;font-weight:600">${s.item.name}</span>
+      <span style="font-size:0.78rem;color:var(--text-muted)">${s.item.weight}kg</span>
+      <span style="font-size:0.78rem;font-weight:700;color:var(--ocean)">$${s.item.profit}/kg: ${ratio}</span>
+      <span style="font-size:0.75rem;padding:3px 9px;border-radius:6px;font-weight:600;
+        background:${isSelected ? 'rgba(16,185,129,0.1)' : 'rgba(239,68,68,0.07)'};
+        color:${isSelected ? '#059669' : '#dc2626'}">${isSelected ? 'Added' : 'Skipped'}</span>
+      <span style="font-size:0.72rem;color:var(--text-muted);white-space:nowrap">${isSelected ? `→ ${s.totalWeight}kg / $${s.totalProfit}` : 'No space'}</span>
+    </div>`;
+  }).join('');
+  document.getElementById('greedy-summary').innerHTML = `
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
+      <div>
+        <span style="font-size:0.8rem;color:var(--text-muted);font-weight:600">GREEDY RESULT</span><br>
+        <span style="font-size:1.25rem;font-weight:900;color:var(--amber)">$${result.totalProfit.toLocaleString()}</span>
+        <span style="font-size:0.8rem;color:var(--text-muted)"> profit · ${result.totalWeight} kg · ${result.selected.length} items · ${result.efficiency}% capacity</span>
+      </div>
+      <div style="text-align:right;font-size:0.8rem;color:var(--text-muted)">
+        Sorted by profit/weight ratio descending<br>
+        <strong style="color:var(--text-primary)">${result.steps.filter(s=>s.action==='selected').length} selected</strong> · ${result.steps.filter(s=>s.action==='skipped').length} skipped
+      </div>
+    </div>`;
+}
+
+function renderGreedyChart() {
+  const dp = knapsack(CARGO_ITEMS, 600);
+  const gr = greedy(CARGO_ITEMS, 600);
+  const ctx = document.getElementById('greedy-chart').getContext('2d');
+  const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+  const tc = dark ? '#94a3b8' : '#64748b';
+  const gc = dark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)';
+
+  new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: ['Total Profit ($)', 'Total Weight (kg)', 'Items Selected'],
+      datasets: [
+        { label: '0/1 Knapsack DP', data: [dp.maxProfit, dp.totalWeight, dp.selected.length], backgroundColor: 'rgba(14,165,233,0.8)', borderColor: '#0ea5e9', borderWidth: 2, borderRadius: 8 },
+        { label: 'Greedy Algorithm', data: [gr.totalProfit, gr.totalWeight, gr.selected.length], backgroundColor: 'rgba(245,158,11,0.8)', borderColor: '#f59e0b', borderWidth: 2, borderRadius: 8 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: true,
+      plugins: {
+        legend: { position: 'top', labels: { color: tc, font: { family: 'Inter', size: 12 }, boxRadius: 4 } },
+        tooltip: { backgroundColor: dark ? '#0f1e35' : '#fff', titleColor: dark ? '#f1f5f9' : '#0f172a', bodyColor: tc, borderColor: dark ? '#1a3050' : '#e2e8f0', borderWidth: 1, padding: 12, cornerRadius: 8 }
+      },
+      scales: {
+        x: { ticks: { color: tc, font: { family: 'Inter', size: 11 } }, grid: { color: gc } },
+        y: { beginAtZero: true, ticks: { color: tc }, grid: { color: gc } }
+      }
+    }
+  });
+}
+
+/* ==================== DIJKSTRA STEP VISUALIZER ==================== */
+let dijkSteps = [], dijkCurrentStep = 0;
+
+function runDijkstraDemo() {
+  const src = document.getElementById('dijk-src').value;
+  const dst = document.getElementById('dijk-dst').value;
+  if (src === dst) { showToast('Source and destination must differ!', 'warning'); return; }
+  const result = dijkstra(src, dst);
+  dijkSteps = result.steps;
+  dijkCurrentStep = 0;
+  renderDijkStep(0, result);
+  document.getElementById('dijk-result-banner').style.display = result.valid ? 'block' : 'none';
+  if (result.valid) {
+    document.getElementById('dijk-result-banner').innerHTML = `
+      <strong style="color:var(--ocean)">🏁 Optimal Path:</strong> ${result.path.map(p => `<span class="port-tag" style="font-size:0.7rem">${p}</span>`).join(' → ')}<br>
+      <span style="font-size:0.8rem;color:var(--text-secondary);margin-top:6px;display:inline-block">
+        Distance: <strong>${fmtKm(result.distance)}</strong> · Cost: <strong>${fmt$(result.cost)}</strong> · Time: <strong>${fmtDays(result.time)}</strong>
+      </span>`;
+  }
+}
+
+function renderDijkStep(idx, finalResult) {
+  if (!dijkSteps.length) return;
+  const step = dijkSteps[Math.min(idx, dijkSteps.length - 1)];
+  const src = document.getElementById('dijk-src').value;
+  const dst = document.getElementById('dijk-dst').value;
+
+  // Build table header
+  const thead = document.getElementById('dijk-thead');
+  const tbody = document.getElementById('dijk-tbody');
+  thead.innerHTML = `<tr><th>Step</th><th>Visiting</th>${PORTS.map(p => `<th>${p}</th>`).join('')}<th>Visited</th></tr>`;
+
+  // Show all steps up to current
+  const rows = dijkSteps.slice(0, idx + 1).map((s, i) => {
+    const isCurrent = i === idx;
+    const cells = PORTS.map(p => {
+      const d = s.distances[p];
+      const inf = d === Infinity;
+      const isVisited = s.visited.includes(p);
+      const isCur = p === s.visiting;
+      let cls = isCur ? 'current' : isVisited ? 'settled' : '';
+      // Check if updated this step
+      if (i > 0 && !inf && dijkSteps[i-1].distances[p] !== d) cls = 'updated';
+      return `<td class="${cls}">${inf ? '∞' : d.toLocaleString()}</td>`;
+    }).join('');
+    return `<tr style="${isCurrent ? 'font-weight:600' : 'opacity:0.7'}">
+      <td>${i + 1}</td>
+      <td><span class="port-tag">${s.visiting}</span></td>
+      ${cells}
+      <td style="font-size:0.72rem">${s.visited.join(', ')}</td>
+    </tr>`;
+  });
+  tbody.innerHTML = rows.join('');
+
+  document.getElementById('dijk-step-counter').textContent = `Step ${idx + 1} / ${dijkSteps.length}`;
+  const s = step;
+  const neighbors = PORTS.filter(p => PORT_GRAPH[s.visiting]?.some(e => e.to === p));
+  document.getElementById('dijk-step-desc').innerHTML =
+    `<strong>Visiting: ${s.visiting}</strong> — Settling shortest known distance.` +
+    (neighbors.length ? ` Neighbours: ${neighbors.map(n => `<strong>${n}</strong>`).join(', ')}.` : '') +
+    ` Visited set: {${s.visited.join(', ')}}`;
+}
+
+function dijkStep(delta) {
+  const newStep = Math.max(0, Math.min(dijkSteps.length - 1, dijkCurrentStep + delta));
+  if (newStep !== dijkCurrentStep) { dijkCurrentStep = newStep; renderDijkStep(dijkCurrentStep); }
+}
+
+/* ==================== SORT DEMO ==================== */
+let currentSortCriteria = 'ratio';
+function setSortCriteria(c) {
+  currentSortCriteria = c;
+  document.querySelectorAll('.sort-criteria-btn[id^="sort-btn"]').forEach(b => b.classList.remove('active'));
+  const btn = document.getElementById(`sort-btn-${c}`);
+  if (btn) btn.classList.add('active');
+  renderSortDemo(c);
+}
+
+function renderSortDemo(c) {
+  const sorted = sortCargo(CARGO_ITEMS, c);
+  const pCls = { High: 'priority-high', Medium: 'priority-medium', Low: 'priority-low' };
+  const tbody = document.getElementById('sort-tbody');
+  tbody.innerHTML = sorted.map((item, i) => `
+    <tr>
+      <td><span style="font-weight:800;color:var(--ocean)">#${i+1}</span></td>
+      <td style="font-weight:600">${item.name}</td>
+      <td>${item.weight} kg</td>
+      <td style="font-weight:700;color:var(--green)">$${item.profit.toLocaleString()}</td>
+      <td style="font-weight:800;color:var(--ocean)">${item.ratio}</td>
+      <td><span class="badge ${pCls[item.priority]}">${item.priority}</span></td>
+      <td><span class="port-tag">${item.port}</span></td>
+    </tr>`).join('');
+
+  const descs = {
+    ratio: '📊 Sorted by <strong>profit/weight ratio</strong> (descending) — this is the key metric used by the Greedy algorithm to prioritize high-value, lightweight cargo.',
+    profit: '💰 Sorted by <strong>total profit</strong> (descending) — shows which items generate the most absolute revenue.',
+    weight: '⚖️ Sorted by <strong>weight</strong> (ascending) — lightest items first, useful when capacity is very limited.',
+    priority: '🔴 Sorted by <strong>priority level</strong> (High → Medium → Low) — based on delivery urgency and business rules.'
+  };
+  document.getElementById('sort-desc').innerHTML = descs[c] || '';
+}
+
+/* ==================== INIT ==================== */
+document.addEventListener('DOMContentLoaded', () => {
+  // DP Table
+  buildDPSteps();
+  renderDPTable(0);
+
+  // Greedy
+  renderGreedy();
+  renderGreedyChart();
+
+  // Dijkstra
+  runDijkstraDemo();
+
+  // Sort Demo
+  document.getElementById('sort-btn-ratio').classList.add('active');
+  renderSortDemo('ratio');
+});
+</script>
+</body>
+</html>
